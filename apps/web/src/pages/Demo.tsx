@@ -2,10 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useParams } from 'react-router';
 import { IconArrowRight, IconCheck, IconClock, IconKey, IconLoader2, IconLock, IconX } from '@tabler/icons-react';
 import stamp from '../assets/stickers/authentic-stamp.svg';
-import canary from '../assets/stickers/canary.svg';
 import envelope from '../assets/stickers/sealed-envelope.svg';
 import { Banner, Note } from '../components/Banner';
 import { Beat, BeatSkeleton } from '../components/Beat';
+import { BeatLeak } from '../components/BeatLeak';
 import { Button } from '../components/Button';
 import { CanaryDiff } from '../components/CanaryDiff';
 import { Chip } from '../components/Chip';
@@ -17,7 +17,7 @@ import { ReleaseMeter } from '../components/ReleaseMeter';
 import { RoleTag } from '../components/RoleTag';
 import { Term } from '../components/Term';
 import { AppPage } from '../components/Shell';
-import { ConfidenceBar, OnChainDetails, Verdict, XRow } from '../components/Verdict';
+import { OnChainDetails, Verdict, XRow } from '../components/Verdict';
 import { ApiError, api } from '../lib/api';
 import { CONTRACT } from '../lib/config';
 import { readDemoCache, writeDemoCache, type DemoCache } from '../lib/demoCache';
@@ -26,11 +26,11 @@ import { humaniseIsoTimes, mmss, shortHash, utcClock } from '../lib/format';
 import { useElapsed, usePoll } from '../lib/hooks';
 import { parseCopy } from '../lib/paper';
 import { setRecentDemo, VERIFY_DRAFT_KEY } from '../lib/recent';
-import type { DemoRole, DemoState, EventsPage, LeakResult, OpenResult, ReleaseResult, RemoveResult, ScriptsResult } from '../lib/types';
+import type { DemoRole, DemoState, EventsPage, OpenResult, ReleaseResult, RemoveResult, ScriptsResult } from '../lib/types';
 
 const PqcBadge = lazy(() => import('../components/PqcBadge'));
 
-type ActKey = 'early' | 'bot' | 'judge' | 'openA1' | 'remove' | 'scripts' | 'openA2' | 'leak';
+type ActKey = 'early' | 'bot' | 'judge' | 'openA1' | 'remove' | 'scripts' | 'openA2';
 
 const BEATS = ['Set the exam', 'Try to open early', 'Two keys open it', 'Open at the centre', 'Remove someone', 'Trace a leak', 'Public record'];
 const DEMO_TITLE_PREFIX = /^Paper Trail Demo Board\s+—\s+/;
@@ -138,8 +138,6 @@ export function Demo() {
   const removeA2 = () => run('remove', () => act<RemoveResult>('board', 'remove-invigilator', { target: 'invigilatorA2' }), (r) => patch({ remove: r }));
   const submitScripts = () => run('scripts', () => act<ScriptsResult>('candidates', 'submit-scripts'), (r) => patch({ scripts: r }));
   const openA2 = () => run('openA2', () => act<OpenResult>('invigilatorA2', 'open'), (r) => patch({ openA2: r }));
-  const leak = () =>
-    run('leak', () => api<LeakResult>(`/demo/${demoId}/leak`, { method: 'POST', body: { centre: 'B' } }), (r) => patch({ leaks: [...(readDemoCache(demoId).leaks ?? []), r] }));
 
   // ── the examiner-1 bot release at zero, retrying every 3 s while the chain clock catches up ──
   const [botWaiting, setBotWaiting] = useState(false);
@@ -355,7 +353,14 @@ export function Demo() {
               />
               <BeatOpen d={d} state={state} cache={cache} you={you} busy={!!inflight.openA1} error={errors.openA1} onOpen={openA1} />
               <BeatRevoke d={d} cache={cache} you={you} inflight={inflight} errors={errors} pendingTx={pendingTx} onRemove={removeA2} onScripts={submitScripts} onOpenA2={openA2} />
-              <BeatLeak d={d} cache={cache} busy={!!inflight.leak} error={errors.leak} onLeak={leak} />
+              <BeatLeak
+                demoId={demoId}
+                st={d.states[6]}
+                cache={cache}
+                fallback={d.leaks.length ? parseLeakSummary(d.leaks[d.leaks.length - 1].summary) : null}
+                onCache={patch}
+                onTraced={() => void refresh()}
+              />
               <BeatAudit d={d} examId={state.examId} count={eventCount} />
             </ol>
           </div>
@@ -873,112 +878,6 @@ function BeatRevoke({ d, cache, you, inflight, errors, pendingTx, onRemove, onSc
           ]}
         />
       )}
-    </Beat>
-  );
-}
-
-// ── beat 6: leak ──
-
-function BeatLeak({ d, cache, busy, error, onLeak }: { d: Derived; cache: DemoCache; busy: boolean; error?: ApiError; onLeak: () => void }) {
-  const label = useBusyLabel(busy, 'Tracing the excerpt…');
-  const st = d.states[6];
-  if (st === 'pending') return <Beat n={6} state="pending" title="Trace a leak" line="Someone leaks part of Centre B's copy online. Can we tell where it came from?" />;
-  const last = cache.leaks?.[cache.leaks.length - 1];
-  const fromSteps = !last && d.leaks.length ? parseLeakSummary(d.leaks[d.leaks.length - 1].summary) : null;
-  const result = last?.result ?? fromSteps;
-  const roleByAddress = (addr: string) => {
-    const roles = cache.start?.roles;
-    if (!roles) return null;
-    const hit = (Object.keys(roles) as DemoRole[]).find((r) => roles[r].roleAddress === addr || roles[r].address.toLowerCase() === addr.toLowerCase());
-    return hit ? ROLE_NAME[hit] : null;
-  };
-  return (
-    <Beat
-      n={6}
-      state={st}
-      title="Trace a leak"
-      aside={
-        st === 'done' ? (
-          <Button size="sm" busy={busy} busyLabel={label} onClick={onLeak}>
-            Simulate another leak
-          </Button>
-        ) : (
-          <Chip status="pending">Next</Chip>
-        )
-      }
-    >
-      {st === 'running' && (
-        <>
-          <p className="pt-beat__lead">Someone at Centre B retypes three questions and posts them online, typos and all. Because every centre's copy is slightly different, the leaked text still gives away which copy it came from.</p>
-          <Button variant="primary" size="lg" busy={busy} busyLabel={label} onClick={onLeak} className="pt-beat__cta">
-            Simulate a leak from Centre B
-          </Button>
-        </>
-      )}
-      {st === 'done' && result && (
-        <div className="pt-leak">
-          <div className="pt-col" style={{ gap: 10 }}>
-            <span className="pt-eyebrow">The leaked text, as found online</span>
-            {last ? <pre className="pt-excerpt">{last.leakedExcerpt}</pre> : <p className="pt-muted pt-small">The excerpt was shown in the tab that ran the leak. Simulate another to see one here.</p>}
-          </div>
-          <div className="pt-col" style={{ gap: 14 }}>
-            {result.copy ? (
-              <Verdict tone="bad" sticker={canary} title={`Traced to ${result.copy}`} big>
-                <p>
-                  {result.matchedBits === result.observedBits ? `All ${result.observedBits}` : `${result.matchedBits} of ${result.observedBits}`} hidden differences in the leak match this copy
-                </p>
-              </Verdict>
-            ) : (
-              <Verdict tone="neutral" title="No clear match" big>
-                <p>This text is too close to more than one copy to say which one leaked. We won't guess.</p>
-              </Verdict>
-            )}
-            <ConfidenceBar value={result.confidence} />
-            {Number.isFinite(result.distanceToRunnerUp) && <p className="pt-muted pt-small">The next closest copy differs from the leak in {result.distanceToRunnerUp} more places.</p>}
-            {last?.centre && (
-              <dl className="pt-kv">
-                {last.centre.epoch !== undefined && (
-                  <>
-                    <dt>Team version</dt>
-                    <dd className="pt-mono">{last.centre.epoch}</dd>
-                  </>
-                )}
-                {!!last.centre.recipients?.length && (
-                  <>
-                    <dt>Who received it</dt>
-                    <dd className="pt-col" style={{ gap: 4 }}>
-                      {last.centre.recipients.map((r) => (
-                        <span key={r.address} className="pt-row" style={{ gap: 8 }}>
-                          <HashLink value={r.roleAddress || r.address} kind="address" small copy={false} />
-                          {roleByAddress(r.roleAddress) ?? roleByAddress(r.address)}
-                        </span>
-                      ))}
-                    </dd>
-                  </>
-                )}
-                {last.centre.setTx && (
-                  <>
-                    <dt>Copy recorded in</dt>
-                    <dd>
-                      <HashLink value={last.centre.setTx} small copy={false} />
-                    </dd>
-                  </>
-                )}
-                {last.centre.epochTx && (
-                  <>
-                    <dt>Team set up in</dt>
-                    <dd>
-                      <HashLink value={last.centre.epochTx} small copy={false} />
-                    </dd>
-                  </>
-                )}
-              </dl>
-            )}
-          </div>
-        </div>
-      )}
-      <ActionError error={error} onRetry={onLeak} />
-      {st === 'done' && <Note>A leaked copy points to the centre it was sent to, or to the exam board and examiners, who hold every copy. It can't tell those apart.</Note>}
     </Beat>
   );
 }

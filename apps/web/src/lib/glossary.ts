@@ -5,6 +5,7 @@ export const GLOSSARY = {
   examiner: { term: 'Examiner', def: 'A senior person who approved the paper. Each of the three holds one key; any two together can open the paper.' },
   centre: { term: 'Exam centre', def: 'A school or hall where candidates sit the exam.' },
   invigilator: { term: 'Invigilator', def: 'Staff at an exam centre who open the paper on the day and supervise the exam.' },
+  fingerprint: { term: 'Hidden differences', def: "The small, deliberate differences between centres' copies: question order, option order, and one-of-two wordings. Each one a leak shows is a piece of evidence about which copy it came from." },
   canary: { term: 'Canary copy', def: 'Each centre gets a slightly different copy (question order, option order, wording). If a copy leaks, those differences show which centre it came from.' },
   hash: { term: 'Hash (a paper’s code)', def: 'A short code worked out from the exact text. Change a single letter and the code changes completely, so it proves a paper hasn’t been altered.' },
   onchain: { term: 'On the blockchain', def: 'Written to QoreChain, a public record that anyone can read and nobody can quietly change.' },

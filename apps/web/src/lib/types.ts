@@ -143,7 +143,7 @@ export interface ScriptsResult {
 export interface LeakResult {
   beat: 6;
   leakedExcerpt: string;
-  result: { copy: string | null; confidence: number; matchedBits: number; observedBits: number; distanceToRunnerUp: number };
+  result: { copy: string | null; confidence: number; matchedBits: number; observedBits: number; distanceToRunnerUp: number; alignedQuestions?: number };
   centre: null | {
     centreId: Hex;
     name: string;
@@ -157,6 +157,9 @@ export interface LeakResult {
   };
   note: string;
 }
+
+/** POST /demo/:id/trace: the juror's own excerpt, traced (same result and centre as LeakResult). */
+export type TraceResult = Omit<LeakResult, 'leakedExcerpt'>;
 
 export interface AuditEvent {
   name: string;

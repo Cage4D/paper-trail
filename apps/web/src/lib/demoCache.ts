@@ -2,7 +2,7 @@
 // variants, the decrypted paper, leak excerpts, role addresses). sessionStorage only: it holds
 // demo data, never keys or tokens. A reload in the same tab restores everything; in a fresh tab
 // the page falls back to what `steps` says (see demoState.ts).
-import type { DemoStart, LeakResult, OpenResult, ReleaseResult, RemoveResult, ScriptsResult } from './types';
+import type { DemoStart, LeakResult, OpenResult, ReleaseResult, RemoveResult, ScriptsResult, TraceResult } from './types';
 
 export interface DemoCache {
   start?: DemoStart;
@@ -13,6 +13,10 @@ export interface DemoCache {
   scripts?: ScriptsResult;
   openA2?: OpenResult;
   leaks?: LeakResult[];
+  /** Beat 6: the juror's excerpt as they're editing it, and which centre's copy it started from. */
+  leakDraft?: { text: string; from: 'A' | 'B' };
+  /** Beat 6: the last trace and the exact text it traced (to tell when the text was edited since). */
+  trace?: { text: string; result: TraceResult };
 }
 
 const key = (id: string) => `pt-demo:${id}`;

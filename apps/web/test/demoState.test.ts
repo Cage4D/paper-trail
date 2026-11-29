@@ -53,6 +53,9 @@ describe('judge mode state', () => {
   it('parses open and leak summaries, including no attribution', () => {
     expect(parseOpenSummary('cannot open: NOT_A_MEMBER')).toEqual({ opened: false, code: 'NOT_A_MEMBER', later: [] });
     expect(parseLeakSummary('excerpt of centre B\'s copy → no attribution (confidence 0.40, 10/23 bits)')).toMatchObject({ copy: null, matchedBits: 10, observedBits: 23 });
+    // the juror's own trace (POST /demo/:id/trace) logs the same format
+    expect(parseLeakSummary('your excerpt → Centre B (confidence 0.98, 23/23 bits)')).toMatchObject({ copy: 'Centre B', confidence: 0.98, matchedBits: 23, observedBits: 23 });
+    expect(parseLeakSummary('your excerpt → no attribution (confidence 0.00, 0/0 bits)')).toMatchObject({ copy: null, observedBits: 0 });
   });
 
   it('shows the background setup landing tx by tx, and keeps beat 2 shut until it is done', () => {

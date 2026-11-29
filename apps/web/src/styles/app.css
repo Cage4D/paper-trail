@@ -429,7 +429,7 @@ button.pt-health { cursor: pointer; }
   .pt-beatindex { display: none !important; }
 }
 @media (max-width: 900px) {
-  .pt-leak { grid-template-columns: minmax(0, 1fr); }
+  .pt-leak, .pt-leaklab { grid-template-columns: minmax(0, 1fr); }
 }
 .pt-table--centres { min-width: 640px; }
 
