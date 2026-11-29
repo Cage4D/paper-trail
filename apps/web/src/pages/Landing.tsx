@@ -16,6 +16,7 @@ import { Glossary } from '../components/Term';
 import { useElapsed } from '../lib/hooks';
 import { getRecentDemo } from '../lib/recent';
 import { startStage, useStartDemo } from '../lib/useStartDemo';
+import { useJurorMode } from '../lib/juror';
 
 const EXAM_ID = /^0x[0-9a-fA-F]{64}$/;
 
@@ -48,6 +49,7 @@ export function Landing() {
   const { start, busy, error } = useStartDemo();
   const s = useElapsed(busy);
   const stage = startStage(s);
+  const juror = useJurorMode();
   const { hash } = useLocation();
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -76,9 +78,15 @@ export function Landing() {
               <Button variant="primary" size="lg" onClick={start} busy={busy} busyLabel={`${stage.label} ${s} s`} iconRight={<IconArrowRight size={20} stroke={2} aria-hidden />}>
                 Start the 3-minute demo
               </Button>
-              <Link className="pt-btn pt-btn--lg" to="/audit">
-                View an audit trail
-              </Link>
+              {juror ? (
+                <Link className="pt-btn pt-btn--lg" to="/demo/juror">
+                  Play Examiner 2 with your own key
+                </Link>
+              ) : (
+                <Link className="pt-btn pt-btn--lg" to="/audit">
+                  View an audit trail
+                </Link>
+              )}
             </div>
             <p className="pt-hero__fine" aria-live="polite">
               {busy

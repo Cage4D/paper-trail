@@ -69,7 +69,11 @@ export interface DemoStart {
   txs: { tx: Hex; explorer: string }[];
   variants: DemoVariants;
   label: string;
+  /** juror key mode: who plays Examiner 2 (absent from older APIs = the bot) */
+  examiner2?: Examiner2Mode;
 }
+
+export type Examiner2Mode = { mode: 'bot' } | { mode: 'juror'; address: Hex; roleAddress: string };
 
 export interface DemoStep {
   beat: number;
@@ -91,6 +95,7 @@ export interface DemoState {
   exam: ExamView | null;
   audit: string;
   events: string;
+  examiner2?: Examiner2Mode;
 }
 
 export interface ReleaseRefused {

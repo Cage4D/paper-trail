@@ -12,6 +12,7 @@ import { NotFound } from './pages/NotFound';
 const Verify = lazy(() => import('./pages/Verify').then((m) => ({ default: m.Verify })));
 const TryEncryption = lazy(() => import('./pages/TryEncryption').then((m) => ({ default: m.TryEncryption })));
 const Marks = lazy(() => import('./pages/Marks').then((m) => ({ default: m.Marks })));
+const JurorSetup = lazy(() => import('./pages/JurorSetup').then((m) => ({ default: m.JurorSetup })));
 
 function PageLoading() {
   return (
@@ -42,6 +43,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/demo" element={<DemoHome />} />
+        <Route path="/demo/juror" element={<Suspense fallback={<PageLoading />}><JurorSetup /></Suspense>} />
         <Route path="/demo/:demoId" element={<Demo />} />
         <Route path="/demo/:demoId/as/:role" element={<Demo />} />
         <Route path="/audit" element={<AuditIndex />} />

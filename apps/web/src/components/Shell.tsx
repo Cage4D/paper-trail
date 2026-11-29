@@ -96,13 +96,22 @@ export function AppBar() {
 }
 
 /** Pink strip pinned at the top of every judge-mode screen. */
-export function DemoBar({ demoId }: { demoId?: string }) {
+export function DemoBar({ demoId, jurorKey }: { demoId?: string; jurorKey?: boolean }) {
   return (
     <div className="pt-demobar" role="note">
       <div className="pt-wrap">
         <IconFlask size={18} stroke={2} aria-hidden />
-        <span className="pt-desktop-inline">DEMO — testnet only. A practice blockchain: nothing costs real money. The server holds the demo keys and bots play the other roles.</span>
-        <span className="pt-phone-inline">DEMO — testnet only. Practice blockchain, demo keys.</span>
+        {jurorKey ? (
+          <>
+            <span className="pt-desktop-inline">DEMO — testnet only. Examiner 2 is your own key, made in this browser: the server never holds it. Bots play the other roles with demo keys the server holds.</span>
+            <span className="pt-phone-inline">DEMO — testnet only. Examiner 2 is your own key.</span>
+          </>
+        ) : (
+          <>
+            <span className="pt-desktop-inline">DEMO — testnet only. A practice blockchain: nothing costs real money. The server holds the demo keys and bots play the other roles.</span>
+            <span className="pt-phone-inline">DEMO — testnet only. Practice blockchain, demo keys.</span>
+          </>
+        )}
         {demoId && <span className="pt-demobar__id pt-desktop-inline">demo {demoId.slice(0, 8)}</span>}
       </div>
     </div>
@@ -138,10 +147,10 @@ export function Footer() {
 }
 
 /** Paper app page: header, content, footer. */
-export function AppPage({ children, demoId }: { children: ReactNode; demoId?: string }) {
+export function AppPage({ children, demoId, jurorKey }: { children: ReactNode; demoId?: string; jurorKey?: boolean }) {
   return (
     <div className="pt-page pt-app">
-      {demoId !== undefined && <DemoBar demoId={demoId} />}
+      {demoId !== undefined && <DemoBar demoId={demoId} jurorKey={jurorKey} />}
       <AppBar />
       <main id="main" className="pt-main">
         {children}

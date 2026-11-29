@@ -490,3 +490,12 @@ html, body { cursor: var(--pt-cursor); }
 a[href], button:not(:disabled), summary, select, label[for], [role="button"], .pt-btn { cursor: pointer; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, [contenteditable="true"] { cursor: text; }
 button:disabled, [aria-disabled="true"] { cursor: var(--pt-cursor); }
+
+/* juror key mode: the staged setup list on /demo/juror */
+.pt-jsteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.pt-jstep { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; }
+.pt-jstep__mark { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: var(--stroke-2) solid var(--line); color: var(--ink-muted); }
+.pt-jstep--doing .pt-jstep__mark { border-color: var(--ink); }
+.pt-jstep--done .pt-jstep__mark, .pt-jstep--skipped .pt-jstep__mark { background: var(--sticker-mint); color: var(--on-sticker); }
+.pt-jstep--failed .pt-jstep__mark { background: var(--sticker-coral); color: var(--on-sticker); }
+.pt-jstep--todo strong { color: var(--ink-muted); font-weight: 500; }

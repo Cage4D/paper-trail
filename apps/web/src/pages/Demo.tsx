@@ -26,6 +26,9 @@ import { humaniseIsoTimes, mmss, shortHash, utcClock } from '../lib/format';
 import { useElapsed, usePoll } from '../lib/hooks';
 import { parseCopy } from '../lib/paper';
 import { setRecentDemo, VERIFY_DRAFT_KEY } from '../lib/recent';
+import { WorkerError } from '../lib/cryptoWorker';
+import { jurorWorker, readJurorBlob } from '../lib/juror';
+import type { JurorReleaseOutcome } from '../lib/jurorFlow';
 import type { DemoRole, DemoState, EventsPage, OpenResult, ReleaseResult, RemoveResult, ScriptsResult } from '../lib/types';
 
 const PqcBadge = lazy(() => import('../components/PqcBadge'));
@@ -125,12 +128,61 @@ export function Demo() {
   const act = <T,>(as: string, action: string, params?: Record<string, string>) =>
     api<T>(`/demo/${demoId}/act`, { method: 'POST', body: { as, action, ...(params ? { params } : {}) } });
 
-  const judgeRole: DemoRole = you === 'examiner3' ? 'examiner3' : 'examiner2';
+  // juror key mode: Examiner 2 is the juror's own key, released from this browser (never by the server)
+  const jurorMode = state?.examiner2?.mode === 'juror' || cache.start?.examiner2?.mode === 'juror';
+  const jurorAddress = state?.examiner2?.mode === 'juror' ? state.examiner2.roleAddress : cache.start?.examiner2?.mode === 'juror' ? cache.start.examiner2.roleAddress : undefined;
+  const judgeRole: DemoRole = jurorMode ? 'examiner2' : you === 'examiner3' ? 'examiner3' : 'examiner2';
+  const [needUnlock, setNeedUnlock] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
 
   const releaseEarly = () =>
     run('early', () => act<ReleaseResult>('examiner1', 'release', { centre: 'A' }), (r) => patch({ early: [...(readDemoCache(demoId).early ?? []), r] }));
+  /** The juror's own release: signed in the worker, relayed by the API; same TOO_EARLY retry as the bot. */
+  const releaseJuror = () =>
+    run(
+      'judge',
+      async () => {
+        if (!state) throw new ApiError('INTERNAL', 'The demo is still loading.');
+        const deadline = Date.now() + 24_000;
+        for (;;) {
+          let out: JurorReleaseOutcome;
+          try {
+            out = await jurorWorker.release({ demoId, examId: state.examId, centreId: state.centres.A });
+          } catch (e) {
+            if (e instanceof WorkerError && e.code === 'LOCKED') {
+              setNeedUnlock(true);
+              return null;
+            }
+            if (e instanceof WorkerError) throw new ApiError(e.code as never, e.message);
+            throw e;
+          }
+          if (out.result.ok || Date.now() > deadline) return out;
+          await new Promise((res) => setTimeout(res, 3000)); // the chain clock is a block or two behind
+        }
+      },
+      (out) => {
+        if (!out) return;
+        if (out.result.ok) patch({ jurorRelease: out });
+        else setErrors((x) => ({ ...x, judge: new ApiError('TOO_EARLY', `${humaniseIsoTimes(out.result.ok ? '' : out.result.error.message)} The chain clock is still behind; try again in a moment.`) }));
+      },
+    );
+  const unlockJuror = async (passphrase: string) => {
+    const blob = readJurorBlob();
+    if (!blob) {
+      setUnlockError("This browser doesn't have your Examiner 2 key any more, so it can't release. Start a new demo.");
+      return;
+    }
+    try {
+      await jurorWorker.unlock(blob, passphrase);
+      setNeedUnlock(false);
+      setUnlockError(null);
+      releaseJuror();
+    } catch (e) {
+      setUnlockError(e instanceof Error ? e.message : "That passphrase doesn't unlock this key.");
+    }
+  };
   const releaseJudge = () =>
-    run('judge', () => act<ReleaseResult>(judgeRole, 'release', { centre: 'A' }), (r) => {
+    jurorMode ? void releaseJuror() : run('judge', () => act<ReleaseResult>(judgeRole, 'release', { centre: 'A' }), (r) => {
       if (r.ok) patch({ releases: { ...readDemoCache(demoId).releases, [judgeRole]: r } });
       else setErrors((x) => ({ ...x, judge: new ApiError('TOO_EARLY', humaniseIsoTimes(r.error.message)) }));
     });
@@ -255,7 +307,7 @@ export function Demo() {
   })();
 
   return (
-    <AppPage demoId={demoId}>
+    <AppPage demoId={demoId} jurorKey={jurorMode}>
       <span className="sr-only" aria-live="polite">
         {announce}
       </span>
@@ -279,7 +331,7 @@ export function Demo() {
                 <select id="pt-role" className="pt-input pt-rolepick__select" value={you} onChange={(e) => setYou(e.target.value as DemoRole)}>
                   {PLAYABLE.map((r) => (
                     <option key={r} value={r}>
-                      {r === 'examiner2' ? 'Examiner 2 (you)' : ROLE_NAME[r]}
+                      {r === 'examiner2' ? (jurorMode ? 'Examiner 2 (you, your own key)' : 'Examiner 2 (you)') : ROLE_NAME[r]}
                     </option>
                   ))}
                 </select>
@@ -350,6 +402,7 @@ export function Demo() {
                 error={errors.judge}
                 pending={pendingTx.judge}
                 onRelease={releaseJudge}
+                juror={jurorMode ? { address: jurorAddress, outcome: cache.jurorRelease, needUnlock, unlockError, onUnlock: unlockJuror } : undefined}
               />
               <BeatOpen d={d} state={state} cache={cache} you={you} busy={!!inflight.openA1} error={errors.openA1} onOpen={openA1} />
               <BeatRevoke d={d} cache={cache} you={you} inflight={inflight} errors={errors} pendingTx={pendingTx} onRemove={removeA2} onScripts={submitScripts} onOpenA2={openA2} />
@@ -605,10 +658,12 @@ type ReleaseProps = {
   error?: ApiError;
   pending?: string;
   onRelease: () => void;
+  /** juror key mode: Examiner 2 is the juror's own key */
+  juror?: { address?: string; outcome?: JurorReleaseOutcome; needUnlock: boolean; unlockError: string | null; onUnlock: (passphrase: string) => void };
 };
 
-function BeatRelease({ d, you, judgeRole, secondsLeft, botBusy, botWaiting, botError, botPending, onBotRetry, busy, error, pending, onRelease }: ReleaseProps) {
-  const label = useBusyLabel(busy, 'Sending to QoreChain…');
+function BeatRelease({ d, you, judgeRole, secondsLeft, botBusy, botWaiting, botError, botPending, onBotRetry, busy, error, pending, onRelease, juror }: ReleaseProps) {
+  const label = useBusyLabel(busy, juror ? 'Signing in your browser, then sending to QoreChain…' : 'Sending to QoreChain…');
   const botLabel = useBusyLabel(botBusy, 'Examiner 1 (bot) is releasing…');
   const st = d.states[3];
   if (st === 'pending')
@@ -641,10 +696,19 @@ function BeatRelease({ d, you, judgeRole, secondsLeft, botBusy, botWaiting, botE
         )}
         {d.judge && (
           <XRow yes aside={d.judge.txs[0] && <HashLink value={d.judge.txs[0]} small copy={false} />}>
-            <strong>{d.judgeRole === you ? `You, ${ROLE_NAME[d.judgeRole]}` : judgeName}</strong> used your key for Centre A · 2 of 2
+            {juror ? (
+              <>
+                <strong>You, Examiner 2</strong> signed the release in your browser with your own key for Centre A · 2 of 2
+              </>
+            ) : (
+              <>
+                <strong>{d.judgeRole === you ? `You, ${ROLE_NAME[d.judgeRole]}` : judgeName}</strong> used your key for Centre A · 2 of 2
+              </>
+            )}
           </XRow>
         )}
       </div>
+      {juror && st === 'done' && <JurorProof juror={juror} tx={d.judge?.txs[0]} />}
       {st === 'done' ? (
         <Verdict tone="ok" title="Unlocked (2 of 2 keys)" big={false}>
           <p>
@@ -657,12 +721,18 @@ function BeatRelease({ d, you, judgeRole, secondsLeft, botBusy, botWaiting, botE
             <p className="pt-beat__lead">The start time has passed and one key is in. One more opens Centre A's paper, and you hold {ROLE_NAME[judgeRole]}'s.</p>
             {pending ? (
               <PendingTx tx={pending} />
+            ) : juror?.needUnlock ? (
+              <JurorUnlock error={juror.unlockError} onUnlock={juror.onUnlock} />
             ) : (
               <Button variant="primary" size="lg" full icon={<IconKey size={22} stroke={2} aria-hidden />} busy={busy} busyLabel={label} onClick={onRelease} className="pt-beat__cta">
-                Use my key: release as {ROLE_NAME[judgeRole]} (you)
+                {juror ? 'Sign with my own key: release as Examiner 2' : `Use my key: release as ${ROLE_NAME[judgeRole]} (you)`}
               </Button>
             )}
-            <p className="pt-muted pt-small">This sends a real, signed transaction to the blockchain. Usually 3–10 s; the button ignores repeat taps.</p>
+            <p className="pt-muted pt-small">
+              {juror
+                ? "Your browser signs in with your key (SIWQ), opens your share, locks it again for Centre A's invigilators after checking them on QoreChain, and signs the release with your ML-DSA-87 key. The server only passes it on."
+                : 'This sends a real, signed transaction to the blockchain. Usually 3–10 s; the button ignores repeat taps.'}
+            </p>
           </>
         )
       )}
@@ -674,10 +744,81 @@ function BeatRelease({ d, you, judgeRole, secondsLeft, botBusy, botWaiting, botE
             ['Events', `ShareReleased ×${d.judge ? 2 : 1}${d.releasedA ? ', Released' : ''}`],
             ['Auth', "Each examiner's ML-DSA-87 signature over the release, including the epoch, verified by the pqcVerify precompile"],
             ['Sealed to', "Centre A's invigilator group at its current epoch, members checked against the chain"],
+            ...(juror
+              ? ([
+                  ['Examiner 2', 'Your own key, made and kept in this browser. Its share was sealed to the ML-KEM-1024 key you registered on QoreChain.'],
+                  ['Relayed by', "The server only relayed your release: it checked the signature with the pqcVerify precompile (a read-only call, so it never pays gas for a forgery) and sent the signed call unchanged. The contract's own pqcVerify check accepted it."],
+                ] as [string, string][])
+              : []),
           ]}
         />
       )}
     </Beat>
+  );
+}
+
+/** Juror key mode: the proof that Examiner 2's release was signed in this browser. */
+function JurorProof({ juror, tx }: { juror: NonNullable<ReleaseProps['juror']>; tx?: string }) {
+  const p = juror.outcome?.proof;
+  return (
+    <Verdict tone="ok" icon={<IconKey size={32} stroke={2.2} />} title="Signed in your browser with your ML-DSA-87 key" big={false}>
+      <dl className="pt-kv">
+        {(p?.signer ?? juror.address) && (
+          <>
+            <dt>Your key</dt>
+            <dd>
+              <HashLink value={p?.signer ?? juror.address!} kind="address" small copy={false} />
+            </dd>
+          </>
+        )}
+        {p && (
+          <>
+            <dt>Signature</dt>
+            <dd className="pt-small">
+              {p.signatureBytes.toLocaleString()}-byte ML-DSA-87 signature over digest <span className="pt-mono">{shortHash(p.digest)}</span> (nonce {p.nonce})
+            </dd>
+            <dt>Locked for</dt>
+            <dd className="pt-small">
+              {p.invigilators} invigilator{p.invigilators === 1 ? '' : 's'}, team version {p.epoch}, checked against QoreChain in your browser
+            </dd>
+          </>
+        )}
+        {tx && (
+          <>
+            <dt>On QoreChain</dt>
+            <dd>
+              <HashLink value={tx} small copy={false} />
+            </dd>
+          </>
+        )}
+      </dl>
+      <p className="pt-small pt-muted">The server never held this key. It passed your signed release on unchanged; the contract checked the signature itself.</p>
+    </Verdict>
+  );
+}
+
+function JurorUnlock({ error, onUnlock }: { error: string | null; onUnlock: (passphrase: string) => void }) {
+  const [pass, setPass] = useState('');
+  return (
+    <form
+      className="pt-col"
+      style={{ gap: 10 }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onUnlock(pass);
+        setPass('');
+      }}
+    >
+      <Banner tone="info">This page was reloaded, so your Examiner 2 key is locked again. Enter its passphrase to unlock it in this browser.</Banner>
+      <label className="pt-col" style={{ gap: 6 }}>
+        <span className="pt-small">Passphrase for your Examiner 2 key</span>
+        <input className="pt-input" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+      </label>
+      {error && <Banner tone="error">{error}</Banner>}
+      <Button type="submit" variant="primary" disabled={pass.length < 8} icon={<IconKey size={20} stroke={2} aria-hidden />}>
+        Unlock and release
+      </Button>
+    </form>
   );
 }
 

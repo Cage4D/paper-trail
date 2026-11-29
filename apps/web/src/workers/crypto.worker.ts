@@ -5,6 +5,7 @@
 import * as core from '@paper-trail/core';
 import { API_URL, CHAIN_ID, CONTRACT, EVM_RPC, QORE_REST } from '../lib/config';
 import { errorCode, makeKey, openNote, sealNote, type RoleKey, type Sealed } from '../lib/sealLab';
+import { JurorApiError, jurorExaminer2, jurorRelease, signInWithKey, type JurorEnv } from '../lib/jurorFlow';
 
 type Req =
   | { id: number; type: 'make-key' }
@@ -18,7 +19,10 @@ type Req =
   | { id: number; type: 'my-status' }
   | { id: number; type: 'my-register' }
   | { id: number; type: 'my-open'; fileText: string }
-  | { id: number; type: 'my-forget' };
+  | { id: number; type: 'my-forget' }
+  // juror key mode: the unlocked "my" key plays Examiner 2
+  | { id: number; type: 'juror-card' }
+  | { id: number; type: 'juror-release'; demoId: string; examId: `0x${string}`; centreId: `0x${string}` };
 
 /** The visitor's own key, unlocked with their passphrase. Never posted back to the page. */
 let myKey: RoleKey | null = null;
@@ -26,6 +30,7 @@ let myKey: RoleKey | null = null;
 // relay, which forwards the browser-signed transactions unchanged.
 const RELAY = { rest: `${API_URL}/chain/rest`, rpc: `${API_URL}/chain/rpc` };
 const rpcFetch = core.chainFetchViaEvmRpc(EVM_RPC);
+const JUROR_ENV: JurorEnv = { api: API_URL, evmRpc: EVM_RPC, rest: QORE_REST, contract: CONTRACT, chainId: CHAIN_ID, kemFetch: core.kemFetchViaEvmRpc(EVM_RPC) };
 
 async function qorBalance(evm: string): Promise<string> {
   const r = await fetch(EVM_RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getBalance', params: [evm, 'latest'] }) });
@@ -139,6 +144,20 @@ self.onmessage = async (e: MessageEvent<Req>) => {
         return reply(m.id, true, { opened: true, text: core.openMessage(file, myKey.seal), to: file.to, mode: file.mode, mine: file.to.includes(myKey.address) });
       } catch (err) {
         return reply(m.id, true, { opened: false, code: errorCode(err), to: file.to, mode: file.mode, mine: file.to.includes(myKey.address) });
+      }
+    }
+    if (m.type === 'juror-card') {
+      if (!myKey) throw Object.assign(new Error('Unlock your key first.'), { code: 'LOCKED' });
+      return reply(m.id, true, jurorExaminer2(core, myKey));
+    }
+    if (m.type === 'juror-release') {
+      if (!myKey) throw Object.assign(new Error('Unlock your key first.'), { code: 'LOCKED' });
+      try {
+        const token = await signInWithKey(core, JUROR_ENV, myKey); // SIWQ, signed here by the juror's key
+        return reply(m.id, true, await jurorRelease(core, JUROR_ENV, myKey, { demoId: m.demoId, examId: m.examId, centreId: m.centreId, token }));
+      } catch (err) {
+        if (err instanceof JurorApiError) return reply(m.id, false, { code: err.code, message: err.message, status: err.status, params: err.params });
+        throw err;
       }
     }
     if (m.type === 'my-forget') {

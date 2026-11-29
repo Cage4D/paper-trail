@@ -22,13 +22,16 @@ export function startStage(s: number): { label: string; step: number } {
 }
 export const START_STEPS = 4;
 
-/** POST /demo/start, then go to /demo/:demoId. Never double-fires. */
+/**
+ * POST /demo/start, then go to /demo/:demoId. Never double-fires. `start()` is the bot demo;
+ * `startWith({ examiner2 })` is juror key mode (Examiner 2 = the juror's own key).
+ */
 export function useStartDemo() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const inFlight = useRef(false);
-  const start = useCallback(async () => {
+  const startWith = useCallback(async (body: Record<string, unknown> = {}) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
@@ -37,7 +40,7 @@ export function useStartDemo() {
       // A JSON body makes this a preflighted request: from an origin the API doesn't allow, the
       // browser stops it before it reaches the server, instead of the server running the whole
       // setup (and spending a rate-limit slot) only for the response to be blocked.
-      const d = await api<DemoStart>('/demo/start', { method: 'POST', body: {}, timeoutMs: START_TIMEOUT_MS });
+      const d = await api<DemoStart>('/demo/start', { method: 'POST', body, timeoutMs: START_TIMEOUT_MS });
       writeDemoCache(d.demoId, { start: d });
       setRecentDemo({ demoId: d.demoId, examId: d.examId });
       navigate(`/demo/${d.demoId}`);
@@ -48,5 +51,6 @@ export function useStartDemo() {
       inFlight.current = false;
     }
   }, [navigate]);
-  return { start, busy, error };
+  const start = useCallback(() => startWith({}), [startWith]);
+  return { start, startWith, busy, error };
 }

@@ -7,12 +7,14 @@ import { StartError } from '../components/StartError';
 import { useElapsed } from '../lib/hooks';
 import { getRecentDemo } from '../lib/recent';
 import { startStage, useStartDemo } from '../lib/useStartDemo';
+import { useJurorMode } from '../lib/juror';
 
 /** /demo: the nav's "Demo" link always lands here. Start a demo, or continue this tab's last one. */
 export function DemoHome() {
   const { start, busy, error } = useStartDemo();
   const s = useElapsed(busy);
   const recent = getRecentDemo();
+  const juror = useJurorMode();
   return (
     <AppPage>
       <section className="pt-wrap pt-section pt-col" style={{ gap: 24, maxWidth: 820, marginLeft: 'auto', marginRight: 'auto' }}>
@@ -26,12 +28,18 @@ export function DemoHome() {
           <Button variant="primary" size="lg" onClick={start} busy={busy} busyLabel={`${startStage(s).label} ${s} s`} iconRight={<IconArrowRight size={20} stroke={2} aria-hidden />}>
             Start the 3-minute demo
           </Button>
+          {juror && (
+            <Link className="pt-btn pt-btn--lg" to="/demo/juror">
+              Play Examiner 2 with your own key
+            </Link>
+          )}
           {recent && (
             <Link className="pt-btn pt-btn--lg" to={`/demo/${recent.demoId}`}>
               Continue your demo
             </Link>
           )}
         </div>
+        {juror && <p className="pt-muted pt-small">With your own key, Examiner 2's key is made in your browser and registered on QoreChain; the server never holds it. About a minute longer.</p>}
         {error && <StartError code={error.code} message={error.message} onRetry={start} />}
       </section>
     </AppPage>
