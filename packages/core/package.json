@@ -12,6 +12,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./leak-sim": {
+      "types": "./dist/leak-sim.d.ts",
+      "import": "./dist/leak-sim.js",
+      "require": "./dist/leak-sim.cjs"
     }
   },
   "files": [
