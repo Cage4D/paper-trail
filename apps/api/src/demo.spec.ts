@@ -8,12 +8,12 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { getAddress } from 'viem';
-import { checkRecipientCard, examIdFor, membersHash, roleKeyFromMnemonic, type RoleKey } from '@paper-trail/core';
+import { checkRecipientCard, examIdFor, membersHash, roleKeyFromMnemonic, simulateLeak, type RoleKey } from '@paper-trail/core';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.factory.js';
 import { ChainService } from './chain/chain.service.js';
 import { PrismaService } from './prisma/prisma.service.js';
-import { DemoService, DEMO_ROLES } from './demo/demo.service.js';
+import { DemoService, DEMO_ROLES, TRACE_LIMIT } from './demo/demo.service.js';
 import { FakeChain } from './testing/fake-chain.js';
 
 const CONTRACT = getAddress(process.env.PAPERTRAIL_ADDRESS!);
@@ -117,6 +117,64 @@ describe.runIf(!!process.env.DATABASE_URL && !!process.env.DEMO_MNEMONICS)('judg
     const audit = (await http().get(v.audit).expect(200)).body;
     const names = new Set(audit.timeline.map((e: { name: string }) => e.name));
     for (const n of ['ExamCreated', 'CentreSet', 'EpochChanged', 'ShareReleased', 'Released', 'ScriptSubmitted']) expect(names.has(n)).toBe(true);
+  });
+
+  describe('beat 6: POST /demo/:id/trace (the juror leaks and edits the text)', () => {
+    const trace = (text: unknown) => http().post(`/demo/${demoId}/trace`).send({ text });
+
+    it("traces the juror's excerpt of Centre B's copy to Centre B, with the same shape as /leak", async () => {
+      const r = (await trace(simulateLeak(start.variants.B, 3, 7)).expect(200)).body;
+      expect(r.beat).toBe(6);
+      expect(r.result).toMatchObject({ copy: 'Centre B', alignedQuestions: 3 });
+      expect(r.result.matchedBits).toBeGreaterThan(0);
+      expect(r.result.matchedBits).toBeLessThanOrEqual(r.result.observedBits);
+      expect(r.result.confidence).toBeGreaterThan(0.5);
+      expect(r.centre).toMatchObject({ name: 'Centre B', epoch: 1 });
+      expect(r.centre.recipients).toHaveLength(1);
+      expect(r.centre.epochExplorer).toMatch(/^https:\/\/explore\.qore\.network\/tx\/0x/);
+      expect(r.note).toMatch(/committee bundle with the DEMO board key/);
+      const leak = (await http().post(`/demo/${demoId}/leak`).send({ centre: 'B' }).expect(200)).body;
+      expect(Object.keys(r.result).sort()).toEqual(Object.keys(leak.result).sort());
+      expect(Object.keys(r.centre).sort()).toEqual(Object.keys(leak.centre).sort());
+    });
+
+    it("starting from Centre A's copy names Centre A; the full copy is traced with every bit matching", async () => {
+      expect((await trace(simulateLeak(start.variants.A, 4, 11)).expect(200)).body.result.copy).toBe('Centre A');
+      const full = (await trace(start.variants.A).expect(200)).body.result;
+      expect(full).toMatchObject({ copy: 'Centre A', confidence: 1 });
+      expect(full.matchedBits).toBe(full.observedBits);
+    });
+
+    it('text with none of the paper left is answered honestly (copy: null), not as an error', async () => {
+      const r = (await trace('The quick brown fox jumps over the lazy dog.\nNothing from the exam is here.').expect(200)).body;
+      expect(r.result).toMatchObject({ copy: null, observedBits: 0, confidence: 0, alignedQuestions: 0 });
+      expect(r.centre).toBeNull();
+      const steps = (await http().get(`/demo/${demoId}`).expect(200)).body.steps;
+      expect(steps.at(-1)).toMatchObject({ beat: 6, name: 'leak traced', ok: false, summary: 'your excerpt → no attribution (confidence 0.00, 0/0 bits)' });
+    });
+
+    it('refuses an empty, missing or over-20 kB text (VALIDATION_FAILED), counting UTF-8 bytes', async () => {
+      for (const bad of ['', '   \n\t ', undefined, 42, 'x'.repeat(20 * 1024 + 1), 'é'.repeat(10 * 1024 + 1)]) {
+        const r = await trace(bad).expect(400);
+        expect(r.body.error).toMatchObject({ code: 'VALIDATION_FAILED', params: { fields: 'text' } });
+      }
+      await trace('x'.repeat(20 * 1024)).expect(200); // exactly 20 kB is allowed
+    });
+
+    it('an unknown demo is NOT_FOUND; a demo still being set up is refused', async () => {
+      expect((await http().post('/demo/nope/trace').send({ text: 'Q1: hello' }).expect(404)).body.error.code).toBe('NOT_FOUND');
+      const d = await db.demo.create({ data: { examId: '0x' + 'f'.repeat(64), ip: 'x', centres: { A: '0x' + '1'.repeat(64), B: '0x' + '2'.repeat(64) }, startTime: new Date(), steps: [] } });
+      expect((await http().post(`/demo/${d.id}/trace`).send({ text: 'Q1: hello' }).expect(422)).body.error.message).toMatch(/still being set up/);
+      await db.demo.delete({ where: { id: d.id } });
+    });
+
+    it(`is rate-limited per IP (${TRACE_LIMIT.count} per 10 minutes)`, async () => {
+      const row = await db.rateLimit.findFirst({ where: { key: { startsWith: 'demo-trace:' } } });
+      expect(row).toBeTruthy();
+      await db.rateLimit.update({ where: { key: row!.key }, data: { count: TRACE_LIMIT.count, windowStart: new Date() } });
+      expect((await trace('Q1: hello').expect(429)).body.error.code).toBe('RATE_LIMITED');
+      await db.rateLimit.delete({ where: { key: row!.key } });
+    });
   });
 
   it('/demo/start is rate-limited to 5 per hour per IP; unknown acts are refused', async () => {

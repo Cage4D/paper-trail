@@ -9,7 +9,8 @@
  * Beats: 1 set (2 canary variants) · 2 early release refused (TOO_EARLY, real simulation) ·
  * 3 examiner-1 bot releases + the judge releases as examiner 2 → Released · 4 invigilator A1
  * opens: Authentic ✓ · 5 board removes A2 → epoch 2 → 6 candidate bots submit scripts → A2
- * cannot open later documents · 6 leak traced to centre B · 7 audit.
+ * cannot open later documents · 6 the juror leaks and edits an excerpt, which is traced (/trace; the
+ * simulated /leak stays for the headless e2e) · 7 audit.
  *
  * The shared demo keys sign with on-chain nonces, so every demo step runs under one advisory lock
  * (two judges never race each other's nonces).
@@ -46,6 +47,10 @@ export const DEMO_START_DELAY_S = 90;
 /** Extra countdown that covers the background setup (six txs, usually 25–40 s), so ~90 s remain to read the diff. */
 export const DEMO_SETUP_BUDGET_S = 30;
 const CANDIDATES = 6;
+/** /demo/:id/trace runs matchLeak and one ML-KEM open per call (no transaction): generous, but bounded per IP. */
+export const TRACE_LIMIT = { count: 60, windowMs: 10 * 60_000 };
+/** Leak traces beyond this many are answered but not added to the demo's step log. */
+const MAX_LOGGED_TRACES = 20;
 
 interface Step {
   beat: number;
@@ -393,29 +398,67 @@ export class DemoService {
 
   // ── beat 6: leak ──
 
+  /**
+   * Tracing is a committee job: it needs the paper and every copy's fingerprint table, which only
+   * the committee bundle holds. In judge mode the server opens that bundle with the DEMO board key
+   * (the board is a committee member), for /leak and /trace alike.
+   */
+  private async committeeOf(d: Awaited<ReturnType<DemoService['load']>>) {
+    const exam = await this.db.exam.findUnique({ where: { onchainId: d.examId }, include: { centres: true } });
+    const committee = openCommitteeBundle({ envelope: exam!.committeeBlob, keys: this.keys().board.seal, examId: d.examId as Hex });
+    return { exam: exam!, committee };
+  }
+
+  /** matchLeak on `text` against this demo's paper and tables, with the traced centre's on-chain group. */
+  private async attribute(d: Awaited<ReturnType<DemoService['load']>>, text: string, ctx: Awaited<ReturnType<DemoService['committeeOf']>>) {
+    const { exam, committee } = ctx;
+    const m = matchLeak(text, committee.paper, committee.tables);
+    const name = m.copy === d.centres.A ? 'Centre A' : m.copy === d.centres.B ? 'Centre B' : m.copy === 'master' ? 'the master copy (committee)' : null;
+    const traced = m.copy ? (m.copy === 'master' ? null : exam.centres.find((c) => c.onchainId === m.copy)) : null;
+    let group: Record<string, unknown> | null = null;
+    if (traced) {
+      const g = await this.members.publicState(exam.boardAddr, centreGroupKey(traced.onchainId));
+      group = { epoch: g.epoch, recipients: g.members.map((x) => ({ address: x.address, roleAddress: x.roleAddress })), epochTx: g.epochTx, epochExplorer: g.epochTx ? this.explorer(g.epochTx) : null };
+    }
+    return {
+      name,
+      m,
+      result: { copy: name, confidence: m.confidence, matchedBits: m.matchedBits, observedBits: m.observedBits, distanceToRunnerUp: m.distanceToRunnerUp, alignedQuestions: m.alignedQuestions.length },
+      centre: traced ? { centreId: traced.onchainId, name: traced.name, commitment: traced.commitment, setTx: traced.setTx, setExplorer: traced.setTx ? this.explorer(traced.setTx) : null, ...group } : null,
+    };
+  }
+
+  /** Keep the step log bounded: a juror can trace as often as they like, the first few are logged. */
+  private async logTrace(d: { id: string }, summary: string, ok: boolean) {
+    const steps = ((await this.db.demo.findUnique({ where: { id: d.id } }))?.steps as unknown as Step[]) ?? [];
+    if (steps.filter((x) => x.name === 'leak traced').length >= MAX_LOGGED_TRACES) return;
+    await this.logStep(d.id, { beat: 6, name: 'leak traced', ok, summary, txs: [] });
+  }
+
+  private static readonly NOTE = 'Canary attribution names the centre whose copy leaked, or the committee (which holds every copy). Tracing is a committee job: in judge mode this server opens the committee bundle with the DEMO board key.';
+
+  /** A simulated leak (noisy retyping of 3 questions of a centre's copy), traced. Kept for the headless e2e. */
   async leak(id: string, centre: 'A' | 'B' = 'B') {
     const d = await this.load(id);
     this.assertSetUp(d);
-    const keys = this.keys();
-    const exam = await this.db.exam.findUnique({ where: { onchainId: d.examId }, include: { centres: true } });
-    const committee = openCommitteeBundle({ envelope: exam!.committeeBlob, keys: keys.board.seal, examId: d.examId as Hex });
-    const leaked = simulateLeak(committee.copies.centres[d.centres[centre]].text, 3, Date.now() & 0xffff);
-    const m = matchLeak(leaked, committee.paper, committee.tables);
-    const name = m.copy === d.centres.A ? 'Centre A' : m.copy === d.centres.B ? 'Centre B' : m.copy === 'master' ? 'the master copy (committee)' : null;
-    const traced = m.copy ? (m.copy === 'master' ? null : exam!.centres.find((c) => c.onchainId === m.copy)) : null;
-    let group: Record<string, unknown> | null = null;
-    if (traced) {
-      const g = await this.members.publicState(exam!.boardAddr, centreGroupKey(traced.onchainId));
-      group = { epoch: g.epoch, recipients: g.members.map((x) => ({ address: x.address, roleAddress: x.roleAddress })), epochTx: g.epochTx, epochExplorer: g.epochTx ? this.explorer(g.epochTx) : null };
-    }
-    await this.logStep(d.id, { beat: 6, name: 'leak traced', ok: !!name, summary: `excerpt of centre ${centre}'s copy → ${name ?? 'no attribution'} (confidence ${m.confidence.toFixed(2)}, ${m.matchedBits}/${m.observedBits} bits)`, txs: [] });
-    return {
-      beat: 6,
-      leakedExcerpt: leaked,
-      result: { copy: name, confidence: m.confidence, matchedBits: m.matchedBits, observedBits: m.observedBits, distanceToRunnerUp: m.distanceToRunnerUp },
-      centre: traced ? { centreId: traced.onchainId, name: traced.name, commitment: traced.commitment, setTx: traced.setTx, setExplorer: traced.setTx ? this.explorer(traced.setTx) : null, ...group } : null,
-      note: 'Canary attribution names the centre whose copy leaked, or the committee (which holds every copy).',
-    };
+    const ctx = await this.committeeOf(d);
+    const leaked = simulateLeak(ctx.committee.copies.centres[d.centres[centre]].text, 3, Date.now() & 0xffff);
+    const a = await this.attribute(d, leaked, ctx);
+    await this.logTrace(d, `excerpt of centre ${centre}'s copy → ${a.name ?? 'no attribution'} (confidence ${a.m.confidence.toFixed(2)}, ${a.m.matchedBits}/${a.m.observedBits} bits)`, !!a.name);
+    return { beat: 6, leakedExcerpt: leaked, result: a.result, centre: a.centre, note: DemoService.NOTE };
+  }
+
+  /**
+   * Trace text the juror leaked and edited themselves (POST /demo/:id/trace). Same result shape as
+   * /leak. A text with too little of the paper left gives copy: null, not an error.
+   */
+  async trace(id: string, text: string, ip: string) {
+    await this.limits.hit(`demo-trace:${ip}`, TRACE_LIMIT.count, TRACE_LIMIT.windowMs);
+    const d = await this.load(id);
+    this.assertSetUp(d);
+    const a = await this.attribute(d, text, await this.committeeOf(d));
+    await this.logTrace(d, `your excerpt → ${a.name ?? 'no attribution'} (confidence ${a.m.confidence.toFixed(2)}, ${a.m.matchedBits}/${a.m.observedBits} bits)`, !!a.name);
+    return { beat: 6, result: a.result, centre: a.centre, note: DemoService.NOTE };
   }
 
   // ── state ──
