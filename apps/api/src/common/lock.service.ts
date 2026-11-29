@@ -50,6 +50,21 @@ export class LockService implements OnModuleDestroy {
     }
   }
 
+  /**
+   * Like tryLock, but if another session holds the lock, poll for up to waitMs before giving up
+   * (returns null then). Lets a read wait for another instance's indexer run to finish instead of
+   * serving stale data, without queueing unboundedly behind it.
+   */
+  async tryLockWait<T>(id: number, waitMs: number, fn: () => Promise<T>, pollMs = 250): Promise<T | null> {
+    const until = Date.now() + waitMs;
+    for (;;) {
+      const r = await this.tryLock(id, async () => ({ value: await fn() }));
+      if (r) return r.value;
+      if (Date.now() + pollMs > until) return null;
+      await new Promise((res) => setTimeout(res, pollMs));
+    }
+  }
+
   async onModuleDestroy() {
     await this.pool?.end();
   }

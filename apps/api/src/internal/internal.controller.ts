@@ -6,7 +6,7 @@ import { ApiError } from '../common/api-error.js';
 import { config } from '../config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ChainService } from '../chain/chain.service.js';
-import { IndexerService } from '../chain/indexer.service.js';
+import { CRON_BUDGET_MS, IndexerService } from '../chain/indexer.service.js';
 import { RelayerService } from '../relayer/relayer.service.js';
 
 const bearer = (req: Request) => {
@@ -59,7 +59,7 @@ export class InternalController {
   @HttpCode(200)
   async index() {
     const reconciled = await this.relayerSvc.reconcile();
-    const r = await this.indexer.catchUp(true);
+    const r = await this.indexer.catchUp(true, CRON_BUDGET_MS);
     return { reconciled, ...(r ? { stored: r.stored, toBlock: r.toBlock.toString(), done: r.done } : { skipped: true }) };
   }
 

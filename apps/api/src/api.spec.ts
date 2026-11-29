@@ -14,6 +14,8 @@ import { configureApp } from './app.factory.js';
 import { ChainService } from './chain/chain.service.js';
 import { PrismaService } from './prisma/prisma.service.js';
 import { config, setConfigForTests } from './config.js';
+import { CHUNK, CONFIRMATIONS, IndexerService, MAX_CHUNKS_PER_CALL } from './chain/indexer.service.js';
+import { LOCK, LockService } from './common/lock.service.js';
 
 const CONTRACT = getAddress(process.env.PAPERTRAIL_ADDRESS!);
 const roles = { board: createRoleKey(), ex: [createRoleKey(), createRoleKey(), createRoleKey()], outsider: createRoleKey(), unregistered: createRoleKey() };
@@ -162,27 +164,121 @@ describe.runIf(hasDb)('API', () => {
     await http().get('/admin/relayer').set('authorization', `Bearer ${config().ADMIN_TOKEN}`).expect(200);
   });
 
+  /** Forget the last complete run, so the next non-forced read indexes again (a read within 3 s of one is a no-op). */
+  const fresh = () => ((app.get(IndexerService) as unknown as { lastDone: number }).lastDone = 0);
+
   it('indexer: a cursor ahead of the chain head is rescanned instead of stalling', async () => {
     await db.indexerCursor.upsert({ where: { id: CONTRACT.toLowerCase() }, create: { id: CONTRACT.toLowerCase(), lastBlock: 999_999_999n }, update: { lastBlock: 999_999_999n } });
     const r = (await http().post('/internal/index').set('authorization', `Bearer ${config().ADMIN_TOKEN}`).expect(200)).body;
     const c = await db.indexerCursor.findUnique({ where: { id: CONTRACT.toLowerCase() } });
-    // rescans from the deploy block; one call does at most 25 chunks of 2,000 blocks, committed as it goes (finding 4)
-    expect(c!.lastBlock).toBe(config().PAPERTRAIL_DEPLOY_BLOCK + 50_000n - 1n);
+    // rescans from the deploy block; one call does at most MAX_CHUNKS_PER_CALL RPC-sized chunks, committed as it goes (finding 4)
+    expect(c!.lastBlock).toBe(config().PAPERTRAIL_DEPLOY_BLOCK + CHUNK * BigInt(MAX_CHUNKS_PER_CALL) - 1n);
     expect(r.done).toBe(false);
   });
 
   it('indexer: a long backfill makes steady, committed progress across calls and reaches head - 3 (finding 4)', async () => {
     const head = await chain.client.getBlockNumber();
-    await db.indexerCursor.update({ where: { id: CONTRACT.toLowerCase() }, data: { lastBlock: head - 120_000n } });
+    const perCall = CHUNK * BigInt(MAX_CHUNKS_PER_CALL);
+    await db.indexerCursor.update({ where: { id: CONTRACT.toLowerCase() }, data: { lastBlock: head - 2n * perCall - 50_000n } });
     const steps: bigint[] = [];
     for (let i = 0; i < 4; i++) {
       await http().post('/internal/index').set('authorization', `Bearer ${config().ADMIN_TOKEN}`).expect(200);
       steps.push((await db.indexerCursor.findUnique({ where: { id: CONTRACT.toLowerCase() } }))!.lastBlock);
     }
-    expect(steps[0]).toBe(head - 120_000n + 50_000n);
-    expect(steps[1]).toBe(head - 120_000n + 100_000n);
-    expect(steps[2]).toBe(head - 3n); // trails the head by CONFIRMATIONS
-    expect(steps[3]).toBe(head - 3n);
+    expect(steps[0]).toBe(head - perCall - 50_000n);
+    expect(steps[1]).toBe(head - 50_000n);
+    expect(steps[2]).toBe(head - CONFIRMATIONS); // trails the head by CONFIRMATIONS
+    expect(steps[3]).toBe(head - CONFIRMATIONS);
+  });
+
+  it('indexer: eth_getLogs ranges never exceed the RPC cap of 10,000 blocks', async () => {
+    const head = await chain.client.getBlockNumber();
+    await db.indexerCursor.update({ where: { id: CONTRACT.toLowerCase() }, data: { lastBlock: head - 35_000n } });
+    const orig = chain.client.getLogs;
+    const ranges: bigint[] = [];
+    chain.client.getLogs = async (p) => {
+      if (p.toBlock - p.fromBlock > 10_000n) throw new Error('maximum [from, to] blocks distance: 10000');
+      ranges.push(p.toBlock - p.fromBlock + 1n);
+      return orig(p);
+    };
+    try {
+      await http().post('/internal/index').set('authorization', `Bearer ${config().ADMIN_TOKEN}`).expect(200);
+    } finally {
+      chain.client.getLogs = orig;
+    }
+    expect(ranges).toEqual([10_000n, 10_000n, 10_000n, 5_000n - CONFIRMATIONS]);
+  });
+
+  it('indexer: a juror opening the audit trail after a ~52,000-block gap sees it current (one read closes the gap)', async () => {
+    const exam = await db.exam.findFirst({ where: { status: 'CREATED' } });
+    const before = await db.chainEvent.count({ where: { examId: exam!.onchainId } });
+    expect(before).toBeGreaterThan(0);
+    // the serverless API slept: the exam's events were never indexed and the cursor is ~52k blocks behind
+    const first = await db.chainEvent.findFirst({ where: { examId: exam!.onchainId }, orderBy: { blockNumber: 'asc' } });
+    await db.chainEvent.deleteMany({ where: { examId: exam!.onchainId } });
+    chain.headOffset += 52_000n; // the chain moved on while nobody called the API
+    await db.indexerCursor.update({ where: { id: CONTRACT.toLowerCase() }, data: { lastBlock: first!.blockNumber - 10n } });
+    fresh();
+    expect((await chain.client.getBlockNumber()) - first!.blockNumber).toBeGreaterThan(52_000n);
+    const audit = (await http().get(`/exams/${exam!.onchainId}/audit`).expect(200)).body;
+    expect(audit.timeline).toHaveLength(before);
+    expect((await db.indexerCursor.findUnique({ where: { id: CONTRACT.toLowerCase() } }))!.lastBlock).toBe((await chain.client.getBlockNumber()) - CONFIRMATIONS);
+  });
+
+  it('indexer: a read waits for another instance that holds the indexer lock, then serves current data', async () => {
+    chain.headOffset += 20_000n;
+    const target = (await chain.client.getBlockNumber()) - CONFIRMATIONS;
+    const exam = await db.exam.findFirst({ where: { status: 'CREATED' } });
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    // another serverless instance is mid-run: it holds the advisory lock for ~1 s
+    const other = app.get(LockService).withLock(LOCK.indexer, () => held);
+    fresh();
+    await new Promise((r) => setTimeout(r, 100));
+    const read = http().get(`/exams/${exam!.onchainId}/audit`).expect(200);
+    setTimeout(release, 1_000);
+    await Promise.all([other, read]);
+    expect((await db.indexerCursor.findUnique({ where: { id: CONTRACT.toLowerCase() } }))!.lastBlock).toBe(target);
+  });
+
+  it('indexer: a call stops at its time budget with committed progress; the next call continues', async () => {
+    const indexer = app.get(IndexerService);
+    const head = await chain.client.getBlockNumber();
+    await db.indexerCursor.update({ where: { id: CONTRACT.toLowerCase() }, data: { lastBlock: head - 200_000n } });
+    const orig = chain.client.getLogs;
+    chain.client.getLogs = async (p) => (await new Promise((r) => setTimeout(r, 60)), orig(p));
+    try {
+      const r = await indexer.catchUp(true, 150);
+      expect(r!.done).toBe(false);
+      const mid = (await db.indexerCursor.findUnique({ where: { id: CONTRACT.toLowerCase() } }))!.lastBlock;
+      expect(mid).toBeGreaterThanOrEqual(head - 200_000n + CHUNK); // at least one chunk always runs
+      expect(mid).toBeLessThan(head - 100_000n);
+      const r2 = await indexer.catchUp(true, 60_000);
+      expect(r2!.done).toBe(true);
+    } finally {
+      chain.client.getLogs = orig;
+    }
+  });
+
+  it('health: warns when the indexer is more than 100 blocks behind after its own catch-up attempt', async () => {
+    const head = await chain.client.getBlockNumber();
+    await db.indexerCursor.update({ where: { id: CONTRACT.toLowerCase() }, data: { lastBlock: head - 500n } });
+    const orig = chain.client.getLogs;
+    chain.client.getLogs = async () => {
+      throw new Error('upstream RPC unavailable');
+    };
+    fresh();
+    try {
+      const h = (await http().get('/health').expect(200)).body;
+      expect(Number(h.indexerLagBlocks.value)).toBeGreaterThan(100);
+      expect(h.warnings).toContainEqual(expect.stringMatching(/^Indexer is \d+ blocks behind the chain head \(over 100\); the audit trail may be stale\. Catch-up failed: upstream RPC unavailable\.$/));
+    } finally {
+      chain.client.getLogs = orig;
+    }
+    // with the RPC back, the health check itself closes the gap and the warning goes away
+    const h2 = (await http().get('/health').expect(200)).body;
+    expect(Number(h2.indexerLagBlocks.value)).toBeLessThanOrEqual(Number(CONFIRMATIONS) + 1);
+    expect(h2.warnings.some((w: string) => w.startsWith('Indexer is'))).toBe(false);
   });
 
   it('admin endpoints need the admin token; health reports without secrets', async () => {
