@@ -1,8 +1,11 @@
-# QoreChain Foundry starter
+# PaperTrail contracts
 
-A [Foundry](https://getfoundry.sh) project for the QoreChain EVM: a `Counter`
-contract, its tests, a deploy script, and a small helper that opens the EVM
-authorisation window your deployer needs.
+`PaperTrail.sol`, the signature-authorised contract behind Paper Trail, as a
+[Foundry](https://getfoundry.sh) project for the QoreChain EVM: the contract,
+its tests (with a mock of the `pqcVerify` / `pqcKeyStatus` precompiles), the
+digest vectors shared with `packages/core`, and a small helper that opens the
+EVM authorisation window a deployer needs. Every function is described in
+[`PAPERTRAIL.md`](PAPERTRAIL.md).
 
 | Network | EVM chain id | RPC (named in `foundry.toml`) |
 | --- | --- | --- |
@@ -87,13 +90,17 @@ What to know about the window:
 
 ## Deploy
 
+PaperTrail is deployed from the relayer account by the repo-root script, which
+reads the build artifact from `out/`:
+
 ```sh
-pnpm window open
-forge script script/Counter.s.sol --rpc-url qorechain_testnet --broadcast
-# or: pnpm deploy:testnet
+forge build
+cd ../.. && pnpm deploy:papertrail
 ```
 
-The script reads `PRIVATE_KEY` and `COUNTER_INITIAL` from `.env`.
+It refuses to redeploy when `scripts/out/deployment.json` already records a
+deployment (pass `--force` to deploy again). The live v2 address is in the
+repo README.
 
 Fees: on both networks today `eth_gasPrice` answers 112.5 gwei (a 100 gwei
 base fee plus a 12.5 gwei priority fee). Foundry's defaults pick this up.
@@ -103,9 +110,13 @@ Contract verification: Sourcify does not list chain ids 9800 and 9801 yet.
 ## Project layout
 
 ```
-src/Counter.sol           the contract
-test/Counter.t.sol        Foundry tests
-script/Counter.s.sol      the deploy script
-scripts/window.ts         the EVM window helper (pnpm window)
-foundry.toml              compiler settings and the named RPC endpoints
+src/PaperTrail.sol            the contract
+src/PaperTrailLib.sol         digest and payload-hash helpers
+test/PaperTrail.t.sol         the spec's test matrix (plus bug-hunt cases)
+test/PaperTrailBase.t.sol     shared fixtures
+test/DigestVectors.t.sol      digests match packages/core byte for byte
+test/mocks/MockPqc.sol        pqcVerify / pqcKeyStatus test double
+test/vectors/                 the shared digest vectors
+scripts/window.ts             the EVM window helper (pnpm window)
+foundry.toml                  compiler settings and the named RPC endpoints
 ```

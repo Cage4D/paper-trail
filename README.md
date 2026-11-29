@@ -6,9 +6,6 @@ A post-quantum chain of custody for exam papers, built on QoreChain testnet
 (`qorechain-diana`) for the QoreChain Developer Fest, Encrypted Apps (QoreSeal)
 category.
 
-> Work in progress. The full design is in [`docs/SPEC.md`](docs/SPEC.md);
-> platform findings are in [`docs/findings.md`](docs/findings.md).
-
 ## Live deployment (qorechain-diana testnet)
 
 - **Web app:** https://paper-trail-web-nu.vercel.app (judge mode: "Start the 3-minute demo").
