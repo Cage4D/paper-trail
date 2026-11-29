@@ -19,6 +19,11 @@ const Env = z.object({
   RELAYER_MNEMONIC: z.string().min(1),
   /** Judge mode (§8): JSON role → BIP-39 mnemonic. DEMO, testnet only; never real users' keys. */
   DEMO_MNEMONICS: z.string().optional(),
+  /**
+   * Juror key mode: a juror can play Examiner 2 with a key made in their own browser (the server
+   * never holds it). Off unless exactly "true"; off switches every juror endpoint off in one place.
+   */
+  JUROR_KEY_MODE: z.string().optional().transform((v) => v === 'true'),
   JWT_SECRET: z.string().min(32),
   ADMIN_TOKEN: z.string().min(16),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),

@@ -127,6 +127,33 @@ export class ChainService {
     return { code: j.tx_response?.code ?? -1, memo: j.tx?.body?.memo ?? '', messages: j.tx?.body?.messages ?? [] };
   }
 
+  /** Balance (wei, 18 decimals) of any account, by its 0x or qor1 address. */
+  async balanceWei(address: string): Promise<bigint> {
+    return this.client.getBalance({ address: getAddress(parseAddress(address).hex) });
+  }
+
+  /**
+   * Send testnet QOR from the relayer on the native lane (bank MsgSend, hybrid-signed with the
+   * relayer's secp256k1 + ML-DSA-87 keys). Advances the relayer's account sequence, which is also
+   * its EVM nonce: call only under the relayer lock (LOCK.relay). Juror key mode only.
+   */
+  async sendNative(toQor: string, uqor: bigint): Promise<string> {
+    const r = await this.relayer();
+    const acc = (await (await fetch(`${this.rest}/cosmos/auth/v1beta1/accounts/${r.cosmos}`)).json()) as { account: Record<string, unknown> };
+    const base = (acc.account.base_account ?? acc.account) as Record<string, string>;
+    const signer = new EthNativeSigner(r, { signMode: 'hybrid', rest: this.rest });
+    const transport = await StargateClient.connect(this.rpc);
+    try {
+      const res = await signer.bankSend(transport, toQor, [{ denom: 'uqor', amount: uqor.toString() }], {
+        chainId: this.nativeChainId, accountNumber: BigInt(base.account_number), sequence: BigInt(base.sequence), fee: NATIVE_FEE,
+      });
+      if (res.code !== 0) throw new Error(`transfer failed (code ${res.code})`);
+      return res.transactionHash;
+    } finally {
+      transport.disconnect();
+    }
+  }
+
   async relayerBalanceWei(): Promise<bigint> {
     const r = await this.relayer();
     return this.client.getBalance({ address: r.evm as Hex });

@@ -197,6 +197,24 @@ export class FakeChain {
     return { found: true, live: true, remainingTxs: 40n, remainingBlocks: 9000n, remainingValue: 4_000_000n, allowedTargets: [this.address.toLowerCase()] };
   }
   async relayerBalanceWei() {
-    return 10n ** 18n;
+    return this.relayerWei;
+  }
+  /** juror key mode: per-account balances (default 0), native sends, fault knob */
+  relayerWei = 10n ** 18n;
+  balances = new Map<string, bigint>(); // qor1 → wei
+  nativeSends: { to: string; uqor: bigint; tx: string }[] = [];
+  failNextSend = false;
+  async balanceWei(address: string) {
+    return this.balances.get(address) ?? 0n;
+  }
+  async sendNative(to: string, uqor: bigint) {
+    if (this.failNextSend) {
+      this.failNextSend = false;
+      throw new Error('transfer failed (code 5)');
+    }
+    const tx = `SEND${this.nativeSends.length.toString().padStart(60, '0')}`;
+    this.nativeSends.push({ to, uqor, tx });
+    this.balances.set(to, (this.balances.get(to) ?? 0n) + uqor * 10n ** 12n);
+    return tx;
   }
 }

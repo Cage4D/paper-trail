@@ -35,6 +35,8 @@ import { MemberKeysService } from '../groups/members.js';
 import { ScriptsService } from '../scripts/scripts.service.js';
 import { config } from '../config.js';
 import type { Session } from '../auth/session.js';
+import type { ReleaseBody } from '@paper-trail/shared';
+import { JurorService, type JurorExaminer } from './juror.service.js';
 
 export const DEMO_ROLES = ['board', 'examiner1', 'examiner2', 'examiner3', 'invigilatorA1', 'invigilatorA2', 'invigilatorB1', 'marker1', 'marker2'] as const;
 export type DemoRole = (typeof DEMO_ROLES)[number];
@@ -61,6 +63,8 @@ interface Step {
   txs: string[];
 }
 
+const part2 = (k: RoleKey) => ({ address: k.evm, recipient: k.recipient });
+
 @Injectable()
 export class DemoService {
   private readonly log = new Logger('Demo');
@@ -75,6 +79,7 @@ export class DemoService {
     @Inject(GroupsService) private readonly groups: GroupsService,
     @Inject(MemberKeysService) private readonly members: MemberKeysService,
     @Inject(ScriptsService) private readonly scripts: ScriptsService,
+    @Inject(JurorService) private readonly juror: JurorService,
   ) {}
 
   // ── keys, sessions, signing ──
@@ -158,23 +163,32 @@ export class DemoService {
     return this.setups.get(demoId) ?? Promise.resolve();
   }
 
-  async start(ip: string) {
+  /**
+   * @param examiner2 juror key mode: the juror's own key (address + recipient card) plays Examiner 2.
+   *   The card is checked against the keys registered on chain before share 2 is sealed to it.
+   */
+  async start(ip: string, examiner2?: { address: string; recipientCard: Record<string, unknown> }) {
+    if (examiner2) this.juror.assertEnabled();
     await this.limits.hit(`demo:${ip}`, 5, 60 * 60_000);
     const keys = this.keys();
+    const juror: JurorExaminer | null = examiner2 ? await this.juror.verifyExaminer(examiner2) : null;
+    if (juror && DEMO_ROLES.some((r) => keys[r].evm.toLowerCase() === juror.evm)) throw new ApiError('VALIDATION_FAILED', { fields: 'examiner2.address (a demo key)' });
+    const ex2 = juror ? { address: juror.evm, recipient: juror.recipient } : part2(keys.examiner2);
     const s = Object.fromEntries(await Promise.all(DEMO_ROLES.map(async (r) => [r, await this.session(r)]))) as Record<DemoRole, Session>;
     const board = keys.board;
     const salt = toHex(randomBytes(32)) as Hex;
     const examId = examIdFor(board.evm, salt).toLowerCase() as Hex;
     const centres = { A: toHex(randomBytes(32)) as Hex, B: toHex(randomBytes(32)) as Hex };
-    const part = (k: RoleKey) => ({ address: k.evm, recipient: k.recipient });
+    const part = part2;
     // local crypto only: the paper, both canary copies, the 2-of-3 shares and their envelopes
-    const setup = await setExam({ paperMarkdown: SAMPLE_PAPER, examId, examiners: [part(keys.examiner1), part(keys.examiner2), part(keys.examiner3)], board: part(board), centreIds: [centres.A, centres.B] });
+    // (share 2 is sealed to the juror's key in juror key mode: this server can't open it)
+    const setup = await setExam({ paperMarkdown: SAMPLE_PAPER, examId, examiners: [part(keys.examiner1), ex2, part(keys.examiner3)], board: part(board), centreIds: [centres.A, centres.B] });
     // the start time is fixed now (createExam signs it): the countdown covers the setup as well
     const startTime = Number((await this.chain.client.getBlock()).timestamp) + DEMO_START_DELAY_S + DEMO_SETUP_BUDGET_S;
-    const demo = await this.db.demo.create({ data: { examId, ip, centres, startTime: new Date(startTime * 1000), steps: [] } });
+    const demo = await this.db.demo.create({ data: { examId, ip, centres, startTime: new Date(startTime * 1000), steps: [], examiner2: juror?.evm ?? null } });
 
     const work = this.locks
-      .withLock(LOCK.demo, () => this.runSetup(demo.id, { s, setup, examId, salt, centres, startTime }))
+      .withLock(LOCK.demo, () => this.runSetup(demo.id, { s, setup, examId, salt, centres, startTime, examiner2: ex2.address as Hex }))
       .catch(async (e) => {
         const err = e instanceof ApiError ? e : null;
         this.log.error(`demo ${demo.id} setup failed: ${(e as Error).message}`);
@@ -193,7 +207,8 @@ export class DemoService {
       startsInSeconds: Math.max(0, startTime - Math.floor(Date.now() / 1000)),
       centres,
       settingUp: true,
-      roles: Object.fromEntries(DEMO_ROLES.map((r) => [r, { label: LABEL[r], address: keys[r].evm, roleAddress: keys[r].address }])),
+      roles: Object.fromEntries(DEMO_ROLES.map((r) => [r, r === 'examiner2' && juror ? { label: 'Examiner 2 (you, your own key)', address: juror.evm, roleAddress: juror.address } : { label: LABEL[r], address: keys[r].evm, roleAddress: keys[r].address }])),
+      examiner2: juror ? { mode: 'juror' as const, address: juror.evm, roleAddress: juror.address } : { mode: 'bot' as const },
       roleLinks: Object.fromEntries(DEMO_ROLES.map((r) => [r, `/demo/${demo.id}/as/${r}`])),
       txs: [] as { tx: string; explorer: string }[], // filled in by the "set:*" steps on GET /demo/:id
       variants: {
@@ -204,14 +219,16 @@ export class DemoService {
         minPairDistanceBits: committee.copies.minPairDistance,
         differences: this.differences(committee, centres),
       },
-      label: 'DEMO — testnet only. Demo keys are held by this server; real users keep their own keys.',
+      label: juror
+        ? "DEMO — testnet only. Examiner 2 is your own key: it was made in your browser and this server never sees it. The other demo keys are held by this server."
+        : 'DEMO — testnet only. Demo keys are held by this server; real users keep their own keys.',
     };
   }
 
   /** The six setup transactions, in order, each logged as it lands. Runs under the demo lock. */
   private async runSetup(
     demoId: string,
-    a: { s: Record<DemoRole, Session>; setup: Awaited<ReturnType<typeof setExam>>; examId: Hex; salt: Hex; centres: { A: Hex; B: Hex }; startTime: number },
+    a: { s: Record<DemoRole, Session>; setup: Awaited<ReturnType<typeof setExam>>; examId: Hex; salt: Hex; centres: { A: Hex; B: Hex }; startTime: number; examiner2: Hex },
   ) {
     const keys = this.keys();
     const board = keys.board;
@@ -221,7 +238,7 @@ export class DemoService {
       txs.push(tx);
       await this.logStep(demoId, { beat: 1, name: `set:${name}`, ok: true, summary, txs: [tx] });
     };
-    const examiners = [keys.examiner1.evm, keys.examiner2.evm, keys.examiner3.evm] as [Hex, Hex, Hex];
+    const examiners = [keys.examiner1.evm, a.examiner2, keys.examiner3.evm] as [Hex, Hex, Hex];
     const created = await this.exams.create(s.board, {
       title: 'Judge mode — DEMO (testnet only)', salt, startTime, examiners, masterCommitment: setup.masterCommitment, committeeBlob: b64url(setup.committeeEnvelope),
       signature: await this.sign('board', Action.CreateExam, { salt, board: board.evm, examiners, startTime: BigInt(startTime), masterCommitment: setup.masterCommitment, committeeBundleHash: setup.committeeBundleHash } as never),
@@ -283,6 +300,7 @@ export class DemoService {
   }
 
   private async doRelease(d: Awaited<ReturnType<DemoService['load']>>, role: DemoRole, centre: 'A' | 'B') {
+    if (role === 'examiner2' && d.examiner2) throw new ApiError('JUROR_KEY_ONLY');
     const k = this.keys()[role];
     const s = await this.session(role);
     const centreId = d.centres[centre];
@@ -396,6 +414,39 @@ export class DemoService {
     return { beat: 5, ok: true, submitted: r.submitted.map((x) => ({ ...x, explorer: this.explorer(x.txHash) })), sealedTo: g.members.map((m) => m.address) };
   }
 
+  // ── beat 3, juror key mode: the juror's own signed release, relayed ──
+
+  /**
+   * POST /demo/:id/juror/release. The juror's browser signed in with SIWQ (the session), opened its
+   * share, re-sealed it to the centre's chain-verified invigilators and signed PaperTrail.release
+   * with its ML-DSA-87 key. This server holds no Examiner 2 key here: it runs the same checks as for
+   * any examiner (recipients = the current epoch's members; the signature through the pqcVerify
+   * precompile by eth_call, so it doesn't pay gas for a forgery), then submits the signed call
+   * unchanged. The contract's own pqcVerify decides. Same answers as the bot release, including the
+   * beat-2 TOO_EARLY shape at the countdown edge.
+   */
+  async jurorRelease(id: string, s: Session, centre: 'A' | 'B', body: ReleaseBody) {
+    this.juror.assertEnabled();
+    const d = await this.load(id);
+    this.assertSetUp(d);
+    if (!d.examiner2) throw new ApiError('VALIDATION_FAILED', { fields: 'demo (this demo uses the bot Examiner 2)' });
+    if (s.evm.toLowerCase() !== d.examiner2) throw new ApiError('NOT_EXAMINER');
+    const early = Date.now() < d.startTime.getTime();
+    return this.locks.withLock(LOCK.demo, async () => {
+      try {
+        const out = await this.release.release(s, d.examId, d.centres[centre], body);
+        await this.logStep(d.id, { beat: 3, name: 'release by examiner2', ok: true, summary: `centre ${centre}: ${out.count} of 2${out.released ? ' → Released' : ''} (signed in the juror's browser, relayed unchanged)`, txs: [out.txHash] });
+        return { beat: 3, ok: true, centre, ...out, explorer: this.explorer(out.txHash), signer: { address: s.evm, roleAddress: s.roleAddress }, signedIn: 'browser', relayedOnly: true };
+      } catch (e) {
+        if (e instanceof ApiError) {
+          await this.logStep(d.id, { beat: early ? 2 : 3, name: 'release by examiner2', ok: false, summary: `${e.code}: ${e.message}`, txs: [] });
+          if (e.code === 'TOO_EARLY') return { beat: 2, ok: false, refusedByContract: true, error: { code: e.code, message: e.message }, note: 'PaperTrail.release reverted TooEarly in a real simulation on diana; nothing was sent.' };
+        }
+        throw e;
+      }
+    });
+  }
+
   // ── beat 6: leak ──
 
   /**
@@ -473,6 +524,7 @@ export class DemoService {
     return {
       demoId: d.id, examId: d.examId, startTime: d.startTime.toISOString(), startsInSeconds: Math.max(0, Math.ceil((d.startTime.getTime() - Date.now()) / 1000)), centres: d.centres,
       steps: d.steps, exam: view, audit: `/exams/${d.examId}/audit`, events: `/exams/${d.examId}/events`,
+      examiner2: d.examiner2 ? { mode: 'juror' as const, address: d.examiner2, roleAddress: this.chain.qor(d.examiner2) } : { mode: 'bot' as const },
     };
   }
 }

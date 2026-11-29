@@ -22,6 +22,9 @@ export const ERRORS = {
   ACTION_REJECTED: { status: 422, message: "QoreChain refused this action: {reason}." },
   RATE_LIMITED: { status: 429, message: "Too many requests. Try again in a few minutes." },
   INTERNAL: { status: 500, message: "Something went wrong on our side. Try again." },
+  // juror key mode (JUROR_KEY_MODE): the web app falls back to the bot Examiner 2 on these
+  JUROR_UNAVAILABLE: { status: 503, message: "Playing Examiner 2 with your own key isn't available right now: {reason}. You can play with the demo Examiner 2 instead." },
+  JUROR_KEY_ONLY: { status: 409, message: "In this demo Examiner 2 is your own key, so only your browser can release as Examiner 2." },
 } as const;
 
 export type ErrorCode = keyof typeof ERRORS;

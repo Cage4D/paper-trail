@@ -240,7 +240,21 @@ model Demo {
   boardState  Bytes? // the demo board's BoardGroups state, sealed to the demo board
   scripts     Json? // { pseudonyms: [...] } of the candidate bots
   steps       Json // beat log: [{ beat, at, ok, summary, txs }]
+  /// Juror key mode: Examiner 2 is the juror's own browser-made key (0x…, lower-case); null = the demo bot
+  examiner2   String?
   createdAt   DateTime @default(now())
+}
+
+/// Juror key mode: the relayer's small QOR drips to fresh juror keys (one per address; daily cap).
+model JurorDrip {
+  address   String   @id // qor1… of the juror key
+  ip        String
+  uqor      BigInt
+  txHash    String?
+  status    String // SENT | FAILED
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 /// Board-issued, single-use admission tickets for script submission (bug-hunt finding 5).
