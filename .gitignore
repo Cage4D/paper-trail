@@ -30,3 +30,7 @@ scripts/findings/out/q7-state.json
 .vercel/
 .vercel
 .env*
+
+# local working files (drafts, design package): kept on disk, not in the repo
+docs/drafts/
+docs/*.zip

@@ -17,15 +17,15 @@ checked on chain.
 
 No wallet, keys or funds needed. Every on-chain step is a real testnet transaction with an explorer link.
 
-| # | Click | What it proves | Rubric |
-|---|---|---|---|
-| 1 | **Start the 3-minute demo** (landing page). Beat 1, *Set the exam*, fills in live: six transactions (about 40 s). Read the canary diff while the countdown runs. | The exam, both centres' copies (only their hashes and ciphertexts) and the invigilator and marker teams are recorded on chain, each action signed with the board's ML-DSA-87 key and checked by the `pqcVerify` precompile. The two centres' copies really differ (question order, option order, wording). | QoreChain usage, works as described, originality |
-| 2 | Beat 2, **Release as Examiner 1 now**, before the countdown ends. | The contract refuses: `TooEarly`, in a real simulation on chain. Nothing is sent. | Works as described, PQ security |
-| 3 | At 00:00 the Examiner 1 bot releases; then **Use my key: release as Examiner 2**. | Two separate signed releases (`ShareReleased` ×2) unlock Centre A (`Released`). One key alone can't. | Works as described, QoreChain usage |
-| 4 | Beat 4, **Open as Invigilator A1**, then **Check it yourself**. | The paper opens only for Centre A's current invigilators, and its SHA3-256 matches the commitment recorded on chain (the `/verify` page re-reads it from the contract). | PQ correctness (ML-KEM-1024 sealing), works as described |
-| 5 | Beat 5: **Remove Invigilator A2**, **Candidates submit scripts**, **Try to open as A2**. | The team moves to version 2 on chain; six answer scripts are sealed to the markers; A2 is refused everything sent afterwards (`NOT_A_MEMBER`, `NOT_A_RECIPIENT`). | PQ correctness (QoreSeal epoch groups), originality |
-| 6 | Beat 6, **Trace a leak**: edit the leaked text (or press *Add typos*, *Shuffle the questions*, *Drop a question*, *Retype it in lowercase*), then **Trace**. | The canary copy still names its centre after shuffling and typos; with too little of the paper left it says so instead of guessing. Shows the centre's on-chain team and tx links. | Originality, clarity |
-| 7 | Beat 7, **Open the audit trail**. | Every event of this exam, read from the chain, with explorer links and the commitments to check a paper against. | QoreChain usage, clarity |
+| # | Click | What it proves |
+|---|---|---|
+| 1 | **Start the 3-minute demo** (landing page). Beat 1, *Set the exam*, fills in live: six transactions (about 40 s). Read the canary diff while the countdown runs. | The exam, both centres' copies (only their hashes and ciphertexts) and the invigilator and marker teams are recorded on chain, each action signed with the board's ML-DSA-87 key and checked by the `pqcVerify` precompile. The two centres' copies really differ (question order, option order, wording). |
+| 2 | Beat 2, **Release as Examiner 1 now**, before the countdown ends. | The contract refuses: `TooEarly`, in a real simulation on chain. Nothing is sent. |
+| 3 | At 00:00 the Examiner 1 bot releases; then **Use my key: release as Examiner 2**. | Two separate signed releases (`ShareReleased` ×2) unlock Centre A (`Released`). One key alone can't. |
+| 4 | Beat 4, **Open as Invigilator A1**, then **Check it yourself**. | The paper opens only for Centre A's current invigilators, and its SHA3-256 matches the commitment recorded on chain (the `/verify` page re-reads it from the contract). |
+| 5 | Beat 5: **Remove Invigilator A2**, **Candidates submit scripts**, **Try to open as A2**. | The team moves to version 2 on chain; six answer scripts are sealed to the markers; A2 is refused everything sent afterwards (`NOT_A_MEMBER`, `NOT_A_RECIPIENT`). |
+| 6 | Beat 6, **Trace a leak**: edit the leaked text (or press *Add typos*, *Shuffle the questions*, *Drop a question*, *Retype it in lowercase*), then **Trace**. | The canary copy still names its centre after shuffling and typos; with too little of the paper left it says so instead of guessing. Shows the centre's on-chain team and tx links. |
+| 7 | Beat 7, **Open the audit trail**. | Every event of this exam, read from the chain, with explorer links and the commitments to check a paper against. |
 
 **Or play Examiner 2 with your own key** (about a minute longer): on the landing page, **Play Examiner 2
 with your own key**. Choose a passphrase; your browser makes the key (the server never sees it), the

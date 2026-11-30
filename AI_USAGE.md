@@ -4,7 +4,7 @@ Paper Trail was built between 20 and 24 November 2026, and polished for judging 
 one developer working with an AI coding agent (Claude, through Claude Code). This file says what the AI did, what the developer reviewed or
 decided, and how the work was checked. Sources: the phase reports in
 [`docs/phase-reports`](docs/phase-reports), [`docs/findings.md`](docs/findings.md) and the git history
-(126 commits; build phases tagged `phase-0` to `phase-7`).
+(over 125 commits; build phases tagged `phase-0` to `phase-7`).
 
 ## How the work was organised
 
