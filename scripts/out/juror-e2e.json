@@ -2,129 +2,129 @@
   "api": "http://localhost:3011",
   "contract": "0xbe6b208Bc8990a68740053Dad68624914812cf8F",
   "explorer": "https://explore.qore.network",
-  "ranAt": "2026-11-29T17:08:13.860Z",
-  "demoId": "cmx23bzr90000kdap8nemx30e",
-  "examId": "0x0a505e92d793a5fe4ec50433095cfa6a08db1b08bdf2963aa624d150a725e4a2",
+  "ranAt": "2026-11-30T07:28:52.672Z",
+  "demoId": "cmx2y2raz003222apz9z036ui",
+  "examId": "0x7e60aa31ec46605178472f143e4262138a9d27828fc126acc306cc5cfef70ea5",
   "centres": {
-    "A": "0xc3e6984590428f5dedd910b40b72cee0058c1140079b152362099fbb1f09a00b",
-    "B": "0xbef470ef262a6209aeec3a5f8cea207a9c04eef2b97d7d67eb7a14d23d63f1d3"
+    "A": "0x634e536cc2b6e120f81f4cb6983b9b2b2c3d59e76c22f9ac8b9bcbc87ea19512",
+    "B": "0x3596022a4dd09ddb2afef05ac1512987bbf19ac2500a03c3bd2808f9fde82f2e"
   },
   "juror": {
-    "address": "qor1zm82qgfz2pgx8dfddtj0unngzg06ql8dawqe23",
-    "evm": "0x16cea02122505063B52D6AE4fe4E68121fA07ceD"
+    "address": "qor1vz00lf9tzxhqlp332dm45qal3wk47gtfgcs7yt",
+    "evm": "0x609effA4Ab11AE0f863153775a03bf8Bad5f2169"
   },
-  "totalSeconds": 164.915,
+  "totalSeconds": 164.624,
   "txs": {
-    "fund": "973AE42FF5F010150F708C437AC2329796D4D6A2467584A30B3731B4CD38E4A0",
-    "registerPqc": "EAFD17D6D48DCB3708BF74873907225F7887FD288A024B6F1D1893B85B93A4D1",
-    "registerKem": "071CBC985FA722BE7C86F1610B0C301CC9ADC61760F2596B4B0D916A3CAF4982",
-    "createExam": "0xf043931f7340e7b2f864b4e8083a8cc38520f8c46ee91ad49b3d53f9f3171531",
-    "centreA": "0x294c6422b755d212074fa1c4f1d776be0902dc9ad3f10d6f23971afd994e3397",
-    "centreB": "0xe464747fae0c8716e6faa11b1cdffbafe5c6613e80a9a05934bc970b2b86ec87",
-    "groupA": "0xb47f4b886433287bdc5e7c84dbac003482155e8e8419b7641cae61ac7e75fd23",
-    "groupB": "0x200f44e69c9eded935cfab3d10f8ceb4a6d435e6ee6b9890d92e0c0fa9565d31",
-    "markers": "0x27c77d9ce3055adeb4ecc1d01fe7f13c0c2313c0df1525d8be47e59676359c8d",
-    "releaseExaminer1": "0xc9caa630341a04a6d65b64ddce11d7556d7f90a50f128db231fc1ae8239536b1",
-    "releaseJuror": "0x3b12def7ee38c2784272132ad61f6039980f42410ae3ae95a7f74949c10491e5"
+    "fund": "56119B30C15F462DD2FD6A840820CB28FF81D3AF5E13CC7FDC153AE4B0A4A51D",
+    "registerPqc": "E2654F0D5BA3BD3EA036F16EC29DCFD476C3348B3F79A9EBCD4AEA9A32F2BDBD",
+    "registerKem": "E16BB8580BA653ACADD15C7B540C17470A2130633181E4F7392A5F5CC8255F4E",
+    "createExam": "0xba3a35f98bc6c95b3aa2c0a7dadcc4e00887737b77b37635c8678fad4165b2cc",
+    "centreA": "0x4fcd487f2bee3b3bc2a17a717a95d1cad5e877ddf51d952d560bb27b8005a560",
+    "centreB": "0x3ca6b6c67a3d25d90ca34d5fc978aedc14b8f9c70e00d74d117cf2b2ed006370",
+    "groupA": "0xe1fc1c8d5bb914b1c5c488754031e66bd53214b2eab38809d9348481c515730d",
+    "groupB": "0x6c5b3080b2cd0860517d885e63e8d3dc436fa6c42c12c1ef27b56874df4801b2",
+    "markers": "0x8b25646a2f18c2c892c0b6cd267e41d8e520d6ac64a99109c05a4b00c3295f35",
+    "releaseExaminer1": "0x53612fa0c25144c9dbdc65e91874b82f4ceb0ceeb39cdb4c5ba375d23131ebb7",
+    "releaseJuror": "0x67955b55e5ba770bbf85d60e1d62365988043a09e1f4b322df74ec4f871948f7"
   },
   "explorerLinks": {
-    "fund": "https://explore.qore.network/tx/973AE42FF5F010150F708C437AC2329796D4D6A2467584A30B3731B4CD38E4A0",
-    "registerPqc": "https://explore.qore.network/tx/EAFD17D6D48DCB3708BF74873907225F7887FD288A024B6F1D1893B85B93A4D1",
-    "registerKem": "https://explore.qore.network/tx/071CBC985FA722BE7C86F1610B0C301CC9ADC61760F2596B4B0D916A3CAF4982",
-    "createExam": "https://explore.qore.network/tx/0xf043931f7340e7b2f864b4e8083a8cc38520f8c46ee91ad49b3d53f9f3171531",
-    "centreA": "https://explore.qore.network/tx/0x294c6422b755d212074fa1c4f1d776be0902dc9ad3f10d6f23971afd994e3397",
-    "centreB": "https://explore.qore.network/tx/0xe464747fae0c8716e6faa11b1cdffbafe5c6613e80a9a05934bc970b2b86ec87",
-    "groupA": "https://explore.qore.network/tx/0xb47f4b886433287bdc5e7c84dbac003482155e8e8419b7641cae61ac7e75fd23",
-    "groupB": "https://explore.qore.network/tx/0x200f44e69c9eded935cfab3d10f8ceb4a6d435e6ee6b9890d92e0c0fa9565d31",
-    "markers": "https://explore.qore.network/tx/0x27c77d9ce3055adeb4ecc1d01fe7f13c0c2313c0df1525d8be47e59676359c8d",
-    "releaseExaminer1": "https://explore.qore.network/tx/0xc9caa630341a04a6d65b64ddce11d7556d7f90a50f128db231fc1ae8239536b1",
-    "releaseJuror": "https://explore.qore.network/tx/0x3b12def7ee38c2784272132ad61f6039980f42410ae3ae95a7f74949c10491e5"
+    "fund": "https://explore.qore.network/tx/56119B30C15F462DD2FD6A840820CB28FF81D3AF5E13CC7FDC153AE4B0A4A51D",
+    "registerPqc": "https://explore.qore.network/tx/E2654F0D5BA3BD3EA036F16EC29DCFD476C3348B3F79A9EBCD4AEA9A32F2BDBD",
+    "registerKem": "https://explore.qore.network/tx/E16BB8580BA653ACADD15C7B540C17470A2130633181E4F7392A5F5CC8255F4E",
+    "createExam": "https://explore.qore.network/tx/0xba3a35f98bc6c95b3aa2c0a7dadcc4e00887737b77b37635c8678fad4165b2cc",
+    "centreA": "https://explore.qore.network/tx/0x4fcd487f2bee3b3bc2a17a717a95d1cad5e877ddf51d952d560bb27b8005a560",
+    "centreB": "https://explore.qore.network/tx/0x3ca6b6c67a3d25d90ca34d5fc978aedc14b8f9c70e00d74d117cf2b2ed006370",
+    "groupA": "https://explore.qore.network/tx/0xe1fc1c8d5bb914b1c5c488754031e66bd53214b2eab38809d9348481c515730d",
+    "groupB": "https://explore.qore.network/tx/0x6c5b3080b2cd0860517d885e63e8d3dc436fa6c42c12c1ef27b56874df4801b2",
+    "markers": "https://explore.qore.network/tx/0x8b25646a2f18c2c892c0b6cd267e41d8e520d6ac64a99109c05a4b00c3295f35",
+    "releaseExaminer1": "https://explore.qore.network/tx/0x53612fa0c25144c9dbdc65e91874b82f4ceb0ceeb39cdb4c5ba375d23131ebb7",
+    "releaseJuror": "https://explore.qore.network/tx/0x67955b55e5ba770bbf85d60e1d62365988043a09e1f4b322df74ec4f871948f7"
   },
   "steps": [
     {
       "what": "juror key made locally",
-      "at": "0.3s",
-      "result": "qor1zm82qgfz2pgx8dfddtj0unngzg06ql8dawqe23 (0x16cea02122505063B52D6AE4fe4E68121fA07ceD)"
+      "at": "0.2s",
+      "result": "qor1vz00lf9tzxhqlp332dm45qal3wk47gtfgcs7yt (0x609effA4Ab11AE0f863153775a03bf8Bad5f2169)"
     },
     {
       "what": "relayer drip",
-      "at": "12.9s",
+      "at": "7.6s",
       "result": "0.3 QOR",
       "txs": [
-        "973AE42FF5F010150F708C437AC2329796D4D6A2467584A30B3731B4CD38E4A0"
+        "56119B30C15F462DD2FD6A840820CB28FF81D3AF5E13CC7FDC153AE4B0A4A51D"
       ]
     },
     {
       "what": "balance",
-      "at": "14.3s",
+      "at": "9.0s",
       "result": "0.3000 QOR"
     },
     {
       "what": "registered keys (signed here, relayed unchanged)",
-      "at": "26.8s",
+      "at": "25.2s",
       "result": "pqc registered, kem registered",
       "txs": [
-        "EAFD17D6D48DCB3708BF74873907225F7887FD288A024B6F1D1893B85B93A4D1",
-        "071CBC985FA722BE7C86F1610B0C301CC9ADC61760F2596B4B0D916A3CAF4982"
+        "E2654F0D5BA3BD3EA036F16EC29DCFD476C3348B3F79A9EBCD4AEA9A32F2BDBD",
+        "E16BB8580BA653ACADD15C7B540C17470A2130633181E4F7392A5F5CC8255F4E"
       ]
     },
     {
       "what": "roleStatus",
-      "at": "26.8s",
+      "at": "25.2s",
       "result": "ML-DSA-87 and ML-KEM-1024 both registered"
     },
     {
       "what": "demo started",
-      "at": "29.0s",
-      "result": "exam 0x0a505e92…, Examiner 2 = qor1zm82qgfz2pgx8dfddtj0unngzg06ql8dawqe23"
+      "at": "27.2s",
+      "result": "exam 0x7e60aa31…, Examiner 2 = qor1vz00lf9tzxhqlp332dm45qal3wk47gtfgcs7yt"
     },
     {
       "what": "beat 1: exam set with share 2 sealed to the juror key",
-      "at": "72.1s",
+      "at": "70.7s",
       "result": "6 txs",
       "txs": [
-        "0xf043931f7340e7b2f864b4e8083a8cc38520f8c46ee91ad49b3d53f9f3171531",
-        "0x294c6422b755d212074fa1c4f1d776be0902dc9ad3f10d6f23971afd994e3397",
-        "0xe464747fae0c8716e6faa11b1cdffbafe5c6613e80a9a05934bc970b2b86ec87",
-        "0xb47f4b886433287bdc5e7c84dbac003482155e8e8419b7641cae61ac7e75fd23",
-        "0x200f44e69c9eded935cfab3d10f8ceb4a6d435e6ee6b9890d92e0c0fa9565d31",
-        "0x27c77d9ce3055adeb4ecc1d01fe7f13c0c2313c0df1525d8be47e59676359c8d"
+        "0xba3a35f98bc6c95b3aa2c0a7dadcc4e00887737b77b37635c8678fad4165b2cc",
+        "0x4fcd487f2bee3b3bc2a17a717a95d1cad5e877ddf51d952d560bb27b8005a560",
+        "0x3ca6b6c67a3d25d90ca34d5fc978aedc14b8f9c70e00d74d117cf2b2ed006370",
+        "0xe1fc1c8d5bb914b1c5c488754031e66bd53214b2eab38809d9348481c515730d",
+        "0x6c5b3080b2cd0860517d885e63e8d3dc436fa6c42c12c1ef27b56874df4801b2",
+        "0x8b25646a2f18c2c892c0b6cd267e41d8e520d6ac64a99109c05a4b00c3295f35"
       ]
     },
     {
       "what": "SIWQ sign-in with the juror key",
-      "at": "72.5s",
+      "at": "71.1s",
       "result": "session issued"
     },
     {
       "what": "beat 2: juror's early release",
-      "at": "78.8s",
-      "result": "refused by the contract (real simulation): This paper is still sealed. It can be released from 2026-11-29T17:07:55.000Z."
+      "at": "84.5s",
+      "result": "refused by the contract (real simulation): This paper is still sealed. It can be released from 2026-11-30T07:28:32.000Z."
     },
     {
       "what": "beat 3: Examiner 1 (bot) releases centre A",
-      "at": "156.5s",
+      "at": "156.1s",
       "result": "1 of 2",
       "txs": [
-        "0xc9caa630341a04a6d65b64ddce11d7556d7f90a50f128db231fc1ae8239536b1"
+        "0x53612fa0c25144c9dbdc65e91874b82f4ceb0ceeb39cdb4c5ba375d23131ebb7"
       ]
     },
     {
       "what": "beat 3: juror releases as Examiner 2 (signed here with ML-DSA-87, relayed unchanged)",
-      "at": "164.5s",
-      "result": "2 of 2 → Released; 4627-byte signature over 0xde4b7235a5…, nonce 0, sealed to 2 verified invigilator(s) at epoch 1",
+      "at": "163.9s",
+      "result": "2 of 2 → Released; 4627-byte signature over 0x4b1de43015…, nonce 0, sealed to 2 verified invigilator(s) at epoch 1",
       "txs": [
-        "0x3b12def7ee38c2784272132ad61f6039980f42410ae3ae95a7f74949c10491e5"
+        "0x67955b55e5ba770bbf85d60e1d62365988043a09e1f4b322df74ec4f871948f7"
       ]
     },
     {
       "what": "second release attempt",
-      "at": "164.5s",
+      "at": "163.9s",
       "result": "ALREADY_RELEASED"
     },
     {
       "what": "beat 4: Invigilator A1 opens centre A",
-      "at": "164.9s",
+      "at": "164.6s",
       "result": "Authentic ✓ (one of the two shares was the juror's)"
     }
   ]

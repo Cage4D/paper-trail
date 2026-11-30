@@ -13,13 +13,13 @@ checked on chain.
 | API health (indexer lag, relayer balance, EVM window) | https://paper-trail-api.vercel.app/health |
 | Explorer: the PaperTrail contract | https://explore.qore.network/address/0xbe6b208Bc8990a68740053Dad68624914812cf8F |
 
-## What to click, in order (about 3 minutes; most of it is a 90-second countdown)
+## What to click, in order (about 3½ minutes; 2 of them are the countdown to the start time)
 
 No wallet, keys or funds needed. Every on-chain step is a real testnet transaction with an explorer link.
 
 | # | Click | What it proves | Rubric |
 |---|---|---|---|
-| 1 | **Start the 3-minute demo** (landing page). Beat 1, *Set the exam*, fills in live: six transactions. Read the canary diff while the countdown runs. | The exam, both centres' copies (only their hashes and ciphertexts) and the invigilator and marker teams are recorded on chain, each action signed with the board's ML-DSA-87 key and checked by the `pqcVerify` precompile. The two centres' copies really differ (question order, option order, wording). | QoreChain usage, works as described, originality |
+| 1 | **Start the 3-minute demo** (landing page). Beat 1, *Set the exam*, fills in live: six transactions (about 40 s). Read the canary diff while the countdown runs. | The exam, both centres' copies (only their hashes and ciphertexts) and the invigilator and marker teams are recorded on chain, each action signed with the board's ML-DSA-87 key and checked by the `pqcVerify` precompile. The two centres' copies really differ (question order, option order, wording). | QoreChain usage, works as described, originality |
 | 2 | Beat 2, **Release as Examiner 1 now**, before the countdown ends. | The contract refuses: `TooEarly`, in a real simulation on chain. Nothing is sent. | Works as described, PQ security |
 | 3 | At 00:00 the Examiner 1 bot releases; then **Use my key: release as Examiner 2**. | Two separate signed releases (`ShareReleased` ×2) unlock Centre A (`Released`). One key alone can't. | Works as described, QoreChain usage |
 | 4 | Beat 4, **Open as Invigilator A1**, then **Check it yourself**. | The paper opens only for Centre A's current invigilators, and its SHA3-256 matches the commitment recorded on chain (the `/verify` page re-reads it from the contract). | PQ correctness (ML-KEM-1024 sealing), works as described |
