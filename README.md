@@ -103,7 +103,7 @@ its `CORS_ORIGIN`.
 |---|---|
 | `/` | Landing page; "Start the 3-minute demo" calls `POST /demo/start` |
 | `/demo/:demoId` | Judge mode: the 7 beats, driven by `/demo/*`, restored from the server's step log on reload |
-| `/demo/juror` | Juror key mode (behind `VITE_JUROR_KEY_MODE`; off in production): play Examiner 2 with a key made in your browser |
+| `/demo/juror` | Juror key mode (behind `VITE_JUROR_KEY_MODE` and the API's `JUROR_KEY_MODE`; on in production since 30 Nov): play Examiner 2 with a key made in your browser |
 | `/try` | Try the encryption, in your browser (`@paper-trail/core` in a Web Worker): seal a message to any registered `qor1` address, make and register your own key, and open messages sealed to it |
 | `/exams/:examId/audit` | Live audit trail of on-chain events, with the commitments to check against |
 | `/exams/:examId` | Exam status, centres, epochs and release counts |

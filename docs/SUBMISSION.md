@@ -51,6 +51,10 @@ Start here: `docs/JUDGE_GUIDE.md`
   board and examiners hold every copy; it says so.
 - **Two keys to open, and not before the start time.** The contract enforces both; the early attempt is
   refused live in the demo.
+- **Play an examiner with your own key.** In the live demo you can be Examiner 2 with a key made in your
+  own browser: it is registered on QoreChain, your share of the paper's key is sealed to it, and your
+  browser signs the release with ML-DSA-87. The server never sees that key; it only relays the signed
+  release, and the contract checks it.
 - **Revocation that sticks.** Remove an invigilator and they can't open anything sent afterwards.
 - **Blind marking you can check.** Markers see a code name, never the candidate; each candidate proves
   their own mark in the browser against the root published on chain.
@@ -84,8 +88,9 @@ Start here: `docs/JUDGE_GUIDE.md`
 
 ## Honest limits
 
-The live demo uses demo keys held by our server so you can try it without a wallet; it runs the same
-client code and every action still passes the same on-chain checks. The exam board runs the centre teams,
+The plain demo uses demo keys held by our server so you can try it without a wallet; it runs the same
+client code and every action still passes the same on-chain checks. With "Play Examiner 2 with your own
+key", Examiner 2's key never reaches the server; every other role is still a demo key the server holds. The exam board runs the centre teams,
 so it can read what is sent to them, but it can never unlock a paper without two examiners. Canary
 attribution protects the distribution chain, not the committee. Metadata (who, when, sizes) is public on
 chain. QoreSeal is 0.1.0 and hasn't had an outside review. Testnet only. Details: `docs/THREAT_MODEL.md`.

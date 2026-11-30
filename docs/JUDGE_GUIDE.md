@@ -27,6 +27,14 @@ No wallet, keys or funds needed. Every on-chain step is a real testnet transacti
 | 6 | Beat 6, **Trace a leak**: edit the leaked text (or press *Add typos*, *Shuffle the questions*, *Drop a question*, *Retype it in lowercase*), then **Trace**. | The canary copy still names its centre after shuffling and typos; with too little of the paper left it says so instead of guessing. Shows the centre's on-chain team and tx links. | Originality, clarity |
 | 7 | Beat 7, **Open the audit trail**. | Every event of this exam, read from the chain, with explorer links and the commitments to check a paper against. | QoreChain usage, clarity |
 
+**Or play Examiner 2 with your own key** (about a minute longer): on the landing page, **Play Examiner 2
+with your own key**. Choose a passphrase; your browser makes the key (the server never sees it), the
+relayer sends it 0.3 testnet QOR, and your browser registers its ML-DSA-87 and ML-KEM-1024 keys on
+QoreChain. Share 2 of the paper's key is then sealed to *your* key, and in beat 3 **Sign with my own key**
+opens your share, re-seals it to Centre A's invigilators (checked against the chain in your browser) and
+signs the release with your key; the server only relays it. Beat 3 shows the proof: your key's address,
+the signature, and the transaction. If the drip's daily budget is used up, the page offers the plain demo.
+
 Optional, 2 minutes: **Try encryption** in the menu (`/try`) runs the same crypto library in your browser: seal a
 message to any registered `qor1` address (its ML-KEM-1024 key is read from the chain) and open it with a
 key you make and register yourself.
@@ -56,4 +64,5 @@ key you make and register yourself.
   or two. It retries by itself for about 20 seconds.
 - **A step takes up to a minute:** the relayer reopens its EVM authorisation window when it runs low.
   The page shows the elapsed time and never sends an action twice.
-- **Reloading is safe** at any point: the page rebuilds its state from the server's log of the demo.
+- **Reloading is safe** at any point: the page rebuilds its state from the server's log of the demo. With
+  your own key, a reload locks the key again: beat 3 asks for your passphrase before releasing.

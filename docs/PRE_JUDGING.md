@@ -61,10 +61,15 @@ spend ~3 minutes in judge mode; every run is real testnet transactions paid by t
 - [ ] `CORS_ORIGIN` on the API includes the web app's origin
       (`http://localhost:5173,https://paper-trail-web-nu.vercel.app`).
 
-## Juror key mode (flag: off in production)
+## Juror key mode (flag: on in production since 30 Nov)
 
 "Play Examiner 2 with your own key": the juror's key is made in their browser, registered on QoreChain, and
 signs the release there; the server only relays it. Everything else stays the bot flow.
+
+Switched on 30 Nov: `JUROR_KEY_MODE=true` on `paper-trail-api` (production) and the web built with
+`VITE_JUROR_KEY_MODE=true`. Checked the same day with a headless browser against the production site:
+key made in the browser → drip → registration → demo (countdown 88 s) → reload → passphrase → release
+signed in the browser → Authentic ✓, no console errors.
 
 - **Switch on:** API env `JUROR_KEY_MODE=true` (Vercel `paper-trail-api`, then redeploy) **and** web
   `VITE_JUROR_KEY_MODE=true` at build time (then build and deploy `paper-trail-web`). The web button only
