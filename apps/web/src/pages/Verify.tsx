@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
-import { IconUpload } from '@tabler/icons-react';
+import { IconLoader2, IconUpload } from '@tabler/icons-react';
 import stamp from '../assets/stickers/authentic-stamp.svg';
 import { Banner, Note } from '../components/Banner';
 import { Button } from '../components/Button';
@@ -36,6 +36,7 @@ export function Verify() {
   const [centreId, setCentreId] = useState(params.get('centre') ?? '');
   const [exam, setExam] = useState<ExamView | null>(null);
   const [examError, setExamError] = useState<string | null>(null);
+  const [examLoading, setExamLoading] = useState(false);
   const [text, setText] = useState(() => {
     try {
       const t = sessionStorage.getItem(VERIFY_DRAFT_KEY);
@@ -57,16 +58,20 @@ export function Verify() {
   useEffect(() => {
     setExam(null);
     setExamError(null);
+    setExamLoading(false);
     const id = examId.trim();
     if (!EXAM_ID_RE.test(id)) return;
+    setExamLoading(true);
     const ctrl = new AbortController();
-    api<ExamView>(`/exams/${id.toLowerCase()}`, { signal: ctrl.signal, timeoutMs: 60_000 }).then(
-      (e) => {
-        setExam(e);
-        setCentreId((c) => (e.centres.some((x) => x.centreId.toLowerCase() === c.toLowerCase()) ? c : (e.centres[0]?.centreId ?? '')));
-      },
-      (e) => !ctrl.signal.aborted && setExamError(e instanceof ApiError ? e.message : "Couldn't load this exam."),
-    );
+    api<ExamView>(`/exams/${id.toLowerCase()}`, { signal: ctrl.signal, timeoutMs: 60_000 })
+      .then(
+        (e) => {
+          setExam(e);
+          setCentreId((c) => (e.centres.some((x) => x.centreId.toLowerCase() === c.toLowerCase()) ? c : (e.centres[0]?.centreId ?? '')));
+        },
+        (e) => !ctrl.signal.aborted && setExamError(e instanceof ApiError ? e.message : "Couldn't load this exam."),
+      )
+      .finally(() => !ctrl.signal.aborted && setExamLoading(false));
     return () => ctrl.abort();
   }, [examId]);
 
@@ -152,9 +157,18 @@ export function Verify() {
               <Field label="Exam id" error={examError} className="pt-field--grow">
                 <input className="pt-input pt-input--mono" value={examId} onChange={(e) => (setExamId(e.target.value), setResult(null))} placeholder="0x8c41f2…" spellCheck={false} autoComplete="off" />
               </Field>
-              <Field label="Centre" className="pt-field--centre">
-                <select className="pt-input" value={centreId} onChange={(e) => (setCentreId(e.target.value), setResult(null))} disabled={!exam}>
-                  {!exam && <option value="">{EXAM_ID_RE.test(examId.trim()) ? 'Loading…' : 'Enter an exam id'}</option>}
+              <Field
+                label={
+                  <span className="pt-row" style={{ gap: 6 }}>
+                    Centre
+                    {examLoading && <IconLoader2 size={15} stroke={2} className="pt-spin" aria-hidden />}
+                  </span>
+                }
+                help={examLoading ? "Loading the exam's centres from the API…" : exam ? `${exam.centres.length} centre${exam.centres.length === 1 ? '' : 's'} in this exam` : undefined}
+                className="pt-field--centre"
+              >
+                <select className="pt-input" value={centreId} onChange={(e) => (setCentreId(e.target.value), setResult(null))} disabled={!exam} aria-busy={examLoading || undefined}>
+                  {!exam && <option value="">{examLoading ? 'Loading centres…' : examError ? 'No centres to show' : 'Enter an exam id first'}</option>}
                   {exam?.centres.map((c) => (
                     <option key={c.centreId} value={c.centreId}>
                       {c.name}

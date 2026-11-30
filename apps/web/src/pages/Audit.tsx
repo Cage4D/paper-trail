@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormE
 import { Link, useNavigate, useParams } from 'react-router';
 import { IconArrowLeft } from '@tabler/icons-react';
 import padlock from '../assets/stickers/padlock.svg';
+import { Segmented } from '../components/Segmented';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -284,13 +285,7 @@ export function Audit() {
             <div className="pt-col" style={{ gap: 16 }}>
               <div className="pt-row" style={{ justifyContent: 'space-between' }}>
                 <h2 className="pt-h3 pt-h3--lg">{events.length} records</h2>
-                <div className="pt-row pt-filters" role="group" aria-label="Filter by centre">
-                  {[{ id: 'all', name: 'All centres' }, ...centres.map((c) => ({ id: c.centreId, name: c.name }))].map((f) => (
-                    <button key={f.id} type="button" className={`pt-btn pt-btn--sm${filter === f.id ? '' : ' pt-btn--ghost'}`} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-                      {f.name}
-                    </button>
-                  ))}
-                </div>
+                <Segmented label="Filter by centre" options={[{ id: 'all', label: 'All centres' }, ...centres.map((c) => ({ id: c.centreId, label: c.name }))]} value={filter} onChange={setFilter} />
               </div>
               <div className="pt-tablebox">
                 <table className="pt-table">

@@ -17,6 +17,7 @@ import { Beat } from './Beat';
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { Field } from './Field';
+import { Segmented } from './Segmented';
 import { HashLink } from './HashLink';
 import { Term } from './Term';
 import { ConfidenceBar, OnChainDetails, Verdict } from './Verdict';
@@ -138,13 +139,18 @@ export function BeatLeak({
 
       <div className="pt-leaklab">
         <div className="pt-col" style={{ gap: 12 }}>
-          <div className="pt-row" role="group" aria-label="Start from a centre's copy" style={{ gap: 8 }}>
+          <div className="pt-row" style={{ gap: 10 }}>
             <span className="pt-small pt-muted">Start from</span>
-            {(['A', 'B'] as const).map((c) => (
-              <button key={c} type="button" className={`pt-btn pt-btn--sm${from === c ? '' : ' pt-btn--ghost'}`} aria-pressed={from === c} aria-busy={busy === 'start' && from === c ? true : undefined} onClick={() => void startFrom(c)}>
-                Centre {c}'s copy
-              </button>
-            ))}
+            <Segmented
+              label="Start from a centre's copy"
+              options={[
+                { id: 'A', label: "Centre A's copy" },
+                { id: 'B', label: "Centre B's copy" },
+              ]}
+              value={from}
+              busy={busy === 'start' ? from : undefined}
+              onChange={(c) => void startFrom(c)}
+            />
           </div>
           <Field label="The leaked text" help={tooBig ? undefined : `${n} question${n === 1 ? '' : 's'} · ${(bytes / 1024).toFixed(1)} of 20 kB`} error={tooBig ? `That's ${(bytes / 1024).toFixed(1)} kB; the tracer takes at most 20 kB.` : undefined}>
             <textarea className="pt-input pt-leaklab__text" rows={14} spellCheck={false} value={text} placeholder={busy === 'start' ? 'Leaking a copy…' : 'Paste or type a leaked excerpt'} onChange={(e) => keep(e.target.value)} />

@@ -283,7 +283,6 @@ button.pt-health { cursor: pointer; }
 .pt-mono--inline { font-size: 13px; }
 .pt-livechip .pt-health__dot { background: #ffffff; }
 .pt-auditgrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; margin-top: 12px; }
-.pt-filters { gap: 4px; }
 .pt-table td .pt-chip { height: 26px; font-size: 13px; }
 .pt-tr--new td { background: #fff7d6; animation: pt-slidein 150ms ease-out; }
 [data-theme="ink"] .pt-tr--new td { background: var(--surface-sunk); }

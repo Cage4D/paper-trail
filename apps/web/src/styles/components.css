@@ -102,3 +102,16 @@ textarea.pt-input { height: auto; min-height: 96px; padding: var(--space-3); fon
 .pt-nav__cta { display: flex; align-items: center; padding: 0 var(--space-6); background: var(--highlight); color: var(--on-sticker); text-decoration: none; font: 600 16px/1 var(--font-sans); }
 .pt-nav__cta:hover { background: var(--highlight-hover); }
 
+
+/* segmented control: mutually exclusive choices in one bordered box (components/Segmented.tsx) */
+.pt-seg { display: inline-flex; max-width: 100%; border: var(--stroke-2) solid var(--line); border-radius: var(--radius-md); background: var(--surface-card); box-shadow: var(--shadow-sm); overflow: hidden; }
+.pt-seg__opt { height: 36px; padding: 0 var(--space-4); font: 600 14px/1 var(--font-sans); color: var(--ink); background: transparent; border: 0; cursor: pointer; white-space: nowrap; }
+.pt-seg__opt + .pt-seg__opt { border-left: var(--stroke-2) solid var(--line); }
+.pt-seg__opt:hover { background: var(--surface-sunk); }
+.pt-seg__opt[aria-pressed="true"] { background: var(--highlight); color: var(--on-sticker); }
+.pt-seg__opt[aria-busy="true"] { cursor: progress; }
+.pt-seg__opt:focus-visible { outline-offset: -4px; }
+
+/* a select that is waiting for its options, or has none */
+select.pt-input:disabled { background: var(--surface-sunk); color: var(--ink-muted); box-shadow: none; cursor: not-allowed; }
+select.pt-input[aria-busy="true"] { cursor: progress; }
