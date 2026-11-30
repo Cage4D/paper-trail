@@ -45,8 +45,13 @@ const LABEL: Record<DemoRole, string> = {
   invigilatorA2: 'Invigilator A2', invigilatorB1: 'Invigilator B1', marker1: 'Marker 1', marker2: 'Marker 2',
 };
 const CENTRE_OF: Partial<Record<DemoRole, 'A' | 'B'>> = { invigilatorA1: 'A', invigilatorA2: 'A', invigilatorB1: 'B' };
-export const DEMO_START_DELAY_S = 90;
-/** Extra countdown that covers the background setup (six txs, usually 25–40 s), so ~90 s remain to read the diff. */
+/**
+ * Countdown from /demo/start to the start time: 90 s in all (spec §8), so a full run fits in about
+ * 3 minutes. Setup (six txs, usually 25–40 s) runs in the background inside it, leaving ~50 s or more
+ * to read the canary diff before the release.
+ */
+export const DEMO_START_DELAY_S = 60;
+/** The part of the countdown set aside for the background setup. */
 export const DEMO_SETUP_BUDGET_S = 30;
 const CANDIDATES = 6;
 /** /demo/:id/trace runs matchLeak and one ML-KEM open per call (no transaction): generous, but bounded per IP. */

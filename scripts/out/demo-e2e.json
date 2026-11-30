@@ -1,55 +1,55 @@
 {
-  "api": "http://localhost:3000",
-  "demoId": "cmwqm0hfw0003pyapv5ucz1sk",
-  "examId": "0x42a270513f3908ed2acea5178dd9f6eff029b8914f7e065a429ea2218b72271e",
+  "api": "http://localhost:3011",
+  "demoId": "cmx2zdnqx0000g3apidz70ha1",
+  "examId": "0x140e3628188947544471f72c633876d9509c602db09be61eda2e4a76967846bf",
   "centres": {
-    "A": "0xb190f4dd044bb9d53320271245bb1647f86589bed1c155364c112eb7c3bb0df9",
-    "B": "0xaabb406ee01d3969674b20eba32cc56e0a52e0cf0ba4a40bac5dcd2daf8a60a5"
+    "A": "0x29e28d565a57793d6da056de92d5e091d04d3f3c338d7ee16f66d2482dd39625",
+    "B": "0x55538b70b80ca86d57c3ca9102b56be3fe202192961b4bfad3450386ea014a30"
   },
-  "totalSeconds": 155.345,
+  "totalSeconds": 154.839,
   "beats": [
     {
       "beat": 1,
       "what": "set",
-      "at": "36.5s",
-      "result": "exam 0x42a27051…, 2 centres, groups; canary copies differ in ≥ 55 bits (9/18 toggles differ between A and B)",
+      "at": "44.7s",
+      "result": "exam 0x140e3628…, 2 centres, groups; canary copies differ in ≥ 36 bits (9/18 toggles differ between A and B)",
       "txs": [
-        "0x22ba384393c33caea2541e9f8c5fe3fae6d584f92b710533e4f940d804b044c1",
-        "0x62747f948b8fdc435c4b9b5470f3ca39e63a692661afe07382ba303ddd0807a8",
-        "0x7544f4afcb46eb955cbd9f39cd4ea0a1d9b2b83ef3a9c6aea51bf2aaf443be1a",
-        "0xe65ad1b978dd74524b2fcd58cab7041eb4704f96fe64a63b117f3ef04c2c72fe",
-        "0x280018529e8161b0ce1f5e9f3f1b3ff2cd135bbfc7f112e9c39c2bd1bbb7e411",
-        "0xb7572949fb76a008274a0fd1ec2f3f60fcecdc69824bf99ee3154e97ce6707c5"
+        "0xee7fc11d91a9649413cdcc7ccac88ae2e35b5e742edc50682ed52268965b7c2f",
+        "0x85b4c182b7d0b9f8d8cf011cce33e05c9fc25e55f4b74370314f49d1767b8ac7",
+        "0x01a6bd5347f37908ac86f2fcf5ca78f47fde1a161fa8c083e441bb0a530ba76c",
+        "0x5eb9235cdce942a0c870bd1a796246db4f742ce9b45878c5f0f3a3c4ee072fdf",
+        "0x0dc64587f60b97ba458d38efe34cd656b77449eb4e1f1702b410ba376cc40ad8",
+        "0x827cb0100c81c159a63e2213a91fb1d03dd6b645bd6c292f7e41c4cd15ee46fa"
       ]
     },
     {
       "beat": 2,
       "what": "early release",
-      "at": "41.8s",
-      "result": "refused by the contract — This paper is still sealed. It can be released from 2026-11-21T16:17:00.000Z."
+      "at": "51.3s",
+      "result": "refused by the contract — This paper is still sealed. It can be released from 2026-11-30T08:04:30.000Z."
     },
     {
       "beat": 3,
       "what": "examiner 1 (bot) releases centre A",
-      "at": "100.1s",
+      "at": "101.2s",
       "result": "1 of 2",
       "txs": [
-        "0xa3db0ec6ba593e2e8a0565eef9d346454efb3785d347f22c78405aca8a8cf916"
+        "0xb43625ccc11941ce5d3174389abda7818c353d014e8db23b59574ce350798bb1"
       ]
     },
     {
       "beat": 3,
       "what": "judge releases as examiner 2",
-      "at": "109.1s",
+      "at": "108.7s",
       "result": "2 of 2 → Released",
       "txs": [
-        "0x84f408b8d63da3b8872609bd40a190f8af647a3a5c2d62c7a6d3eb50050811e6"
+        "0x32e8846ae52fde50bf1ed7f5d903fb6d486a765346d03ed8b4fc44cf8b9090c1"
       ]
     },
     {
       "beat": 4,
       "what": "invigilator A1 opens centre A",
-      "at": "109.5s",
+      "at": "109.4s",
       "result": "Authentic ✓ (SHA3 matches the on-chain commitment)"
     },
     {
@@ -58,39 +58,39 @@
       "at": "114.4s",
       "result": "epoch 2",
       "txs": [
-        "0x95c0c757775f56224fdbbf98a19143164b92781312a168e8784f191e5ed6855c"
+        "0x8b6c9bf225b5fe77eb994db139be1ba0fd05e73bb5745e64a5873b3c94ddb6ac"
       ]
     },
     {
       "beat": 5,
       "what": "6 candidate bots submit scripts",
-      "at": "154.4s",
+      "at": "153.2s",
       "result": "6 recorded on chain, sealed to the markers",
       "txs": [
-        "0x7770b1d1db037ef5473a3ae1be4064e267804020832404aed3b443b899162c80",
-        "0x167a62acc0b6c3c7942c076d54063e4e66e964188b43121dd40407abcb3141dd",
-        "0xf0fc2424022d6a5a1791cb4e5bcb962c4283c60fcae85c33fb073681e72df7c3",
-        "0xb4a697a3e6bab9897f6dae5560ec121752f144875cab4bfc0980fb8498cc38b9",
-        "0xed19f85f5b85346328390fe6ee648b31c46fec1009840a5fc9055b446ee03670",
-        "0xbd3da36c073a2d687ca42b003014df05f811aae72cf00ee0b90348449ce94036"
+        "0x3827a1a1c7280d31ba6d26d19024667c446bee0ac459eb5d41a606671b6d1e05",
+        "0xcf957fea215766b29b746b519e3606de97b139c119fb631b9d3318586f790d11",
+        "0x7784ef1efe1861082a37250f74a2689cf18c78bf4dcfa85bc56178bb6d4ed51f",
+        "0xb8ab4d576795159f4d44c98f3032d79c1d432b39383451475235c6fbda8f5de6",
+        "0x6bc04b013b0f6be25c86dd0d8954b70b780c093da9d3b01d03e15e15d04373fd",
+        "0x3867d26260cf9591dd288f388ed7e54d36e8d6f25d0d59ce09bf6e17cbdad53c"
       ]
     },
     {
       "beat": 5,
       "what": "removed invigilator A2",
-      "at": "154.7s",
+      "at": "153.6s",
       "result": "centre A group key, epoch 2 → NOT_A_MEMBER; a candidate script → NOT_A_RECIPIENT"
     },
     {
       "beat": 6,
       "what": "leak (noisy centre-B excerpt)",
-      "at": "155.3s",
-      "result": "→ Centre B (confidence 1.00, 23/23 bits), epoch 1, 1 recipient(s)"
+      "at": "154.8s",
+      "result": "→ Centre B (confidence 1.00, 18/18 bits), epoch 1, 1 recipient(s)"
     },
     {
       "beat": 7,
       "what": "audit",
-      "at": "155.3s",
+      "at": "154.8s",
       "result": "{\"ExamCreated\":1,\"CentreSet\":2,\"EpochChanged\":4,\"ShareReleased\":2,\"Released\":1,\"ScriptSubmitted\":6}"
     }
   ],

@@ -13,7 +13,7 @@ import { AppModule } from './app.module.js';
 import { configureApp } from './app.factory.js';
 import { ChainService } from './chain/chain.service.js';
 import { PrismaService } from './prisma/prisma.service.js';
-import { DemoService, DEMO_ROLES, TRACE_LIMIT } from './demo/demo.service.js';
+import { DemoService, DEMO_ROLES, DEMO_SETUP_BUDGET_S, DEMO_START_DELAY_S, TRACE_LIMIT } from './demo/demo.service.js';
 import { FakeChain } from './testing/fake-chain.js';
 
 const CONTRACT = getAddress(process.env.PAPERTRAIL_ADDRESS!);
@@ -58,8 +58,9 @@ describe.runIf(!!process.env.DATABASE_URL && !!process.env.DEMO_MNEMONICS)('judg
     expect(start.variants.minPairDistanceBits).toBeGreaterThanOrEqual(20);
     expect(start.variants.differences.questions).toHaveLength(12);
     expect(Object.keys(start.roleLinks)).toEqual([...DEMO_ROLES]);
-    // the start time covers the setup too: about 90 s + the 30 s setup budget from now
-    expect(start.startsInSeconds).toBeGreaterThan(100);
+    // the start time is 90 s from now (60 s + the 30 s setup budget), so a full run fits in ~3 minutes
+    expect(start.startsInSeconds).toBeGreaterThan(80);
+    expect(start.startsInSeconds).toBeLessThanOrEqual(DEMO_START_DELAY_S + DEMO_SETUP_BUDGET_S);
     await app.get(DemoService).whenSetUp(demoId);
     const v = (await http().get(`/demo/${demoId}`).expect(200)).body;
     expect(v.steps.map((s: { name: string }) => s.name)).toEqual(['set:createExam', 'set:centreA', 'set:centreB', 'set:groupA', 'set:groupB', 'set:markers', 'set']);

@@ -13,7 +13,7 @@ checked on chain.
 | API health (indexer lag, relayer balance, EVM window) | https://paper-trail-api.vercel.app/health |
 | Explorer: the PaperTrail contract | https://explore.qore.network/address/0xbe6b208Bc8990a68740053Dad68624914812cf8F |
 
-## What to click, in order (about 3½ minutes; 2 of them are the countdown to the start time)
+## What to click, in order (about 3 minutes; the first 90 seconds are a countdown to the start time)
 
 No wallet, keys or funds needed. Every on-chain step is a real testnet transaction with an explorer link.
 
