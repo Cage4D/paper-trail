@@ -24,7 +24,20 @@ async function call(method: string, path: string, body?: unknown) {
 const act = (id: string, as: string, action: string, params?: Record<string, string>) => call("POST", `/demo/${id}/act`, { as, action, params });
 
 const s = await call("POST", "/demo/start");
-note(1, "set", `exam ${s.examId.slice(0, 10)}…, 2 centres, groups; canary copies differ in ≥ ${s.variants.minPairDistanceBits} bits (${s.variants.differences.togglesDiffer}/${s.variants.differences.toggles} toggles differ between A and B)`, s.txs.map((t: { tx: string }) => t.tx));
+// /demo/start answers at once; the six setup txs land in the background as "set:*" steps, then "set"
+let setTxs: string[] = [];
+for (let i = 0; ; i++) {
+  const v = await call("GET", `/demo/${s.demoId}`);
+  const set = v.steps.find((x: { name: string }) => x.name === "set");
+  if (set) {
+    if (!set.ok) throw new Error(`setup failed: ${set.summary}`);
+    setTxs = set.txs;
+    break;
+  }
+  if (i > 60) throw new Error("setup took over 3 minutes");
+  await new Promise((r) => setTimeout(r, 3000));
+}
+note(1, "set", `exam ${s.examId.slice(0, 10)}…, 2 centres, groups; canary copies differ in ≥ ${s.variants.minPairDistanceBits} bits (${s.variants.differences.togglesDiffer}/${s.variants.differences.toggles} toggles differ between A and B)`, setTxs);
 
 const early = await act(s.demoId, "examiner1", "release");
 if (early.beat !== 2 || early.error?.code !== "TOO_EARLY") throw new Error(`early release not refused: ${JSON.stringify(early)}`);
