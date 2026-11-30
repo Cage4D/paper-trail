@@ -6,6 +6,25 @@ A post-quantum chain of custody for exam papers, built on QoreChain testnet
 (`qorechain-diana`) for the QoreChain Developer Fest, Encrypted Apps (QoreSeal)
 category.
 
+**In 30 seconds.** Exam papers leak. Paper Trail encrypts each exam centre's copy of the paper and splits
+its key 2-of-3 between three examiners; the contract lets two of them release it only after the start
+time, sealed to that centre's current invigilators. Every centre's copy is slightly different (a canary
+copy), so a leaked excerpt names the copy it came from. Every action is signed with **ML-DSA-87** and
+checked on chain by QoreChain's `pqcVerify` precompile; every secret is sealed with **QoreSeal
+(ML-KEM-1024)**. The server stores only ciphertext and hashes: it can't read a paper or forge an action.
+
+- **Live app:** https://paper-trail-web-nu.vercel.app → "Start the 3-minute demo" (no wallet needed)
+- **Start here: [`docs/JUDGE_GUIDE.md`](docs/JUDGE_GUIDE.md)** (what to click and what each step proves),
+  then [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) (attacks, defences, and the tests that show them)
+
+| Rubric | Where in the code | On chain (recorded runs) |
+|---|---|---|
+| Works as described (25%) | Judge mode: [`demo.service.ts`](apps/api/src/demo/demo.service.ts), [`Demo.tsx`](apps/web/src/pages/Demo.tsx); headless runs [`demo-e2e.ts`](scripts/demo-e2e.ts), [`full-e2e.ts`](scripts/full-e2e.ts) | A full demo against the deployed API in 112 s: createExam [`0xce4dbdcd…`](https://explore.qore.network/tx/0xce4dbdcdb85f967ded01d8ba12dbc65219fd42253c3ac4ef10ad42fe92864264) … `Released` [`0x4a971597…`](https://explore.qore.network/tx/0x4a9715978909c8b29ff121a403e4442565d00d78a612d1160d4c2274a91cbbb8) |
+| QoreChain usage (25%) | [`PaperTrail.sol` `_auth`](packages/contracts/src/PaperTrail.sol#L278) (`pqcVerify` + `pqcKeyStatus`), [`register.ts`](packages/core/src/register.ts) (PQC + KEM registries), [`chain.service.ts`](apps/api/src/chain/chain.service.ts) (EVM window), QoreSeal throughout [`packages/core`](packages/core/src), SIWQ in [`siwq.ts`](packages/core/src/siwq.ts) | Contract deploy [`0x5bdf9eff…`](https://explore.qore.network/tx/0x5bdf9effc8834e32ed41881fb2eb58f78a49cb247bb82dc86e7938ec3fa72a15); board's ML-DSA-87 registration [`26016DB2C7…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/26016DB2C72B11F37014DB1E586D0FB09DD42F695478A4A402CB7EBF8B9A8E64) (native lane; [explorer](https://explore.qore.network/tx/26016DB2C72B11F37014DB1E586D0FB09DD42F695478A4A402CB7EBF8B9A8E64)) |
+| Post-quantum correctness & security (20%) | [`actions.ts`](packages/core/src/actions.ts) (signed digests), [`verify.ts`](packages/core/src/verify.ts) (recipients checked against the chain), [`THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Invigilator A2 removed → epoch 2 [`0x555be05e…`](https://explore.qore.network/tx/0x555be05e72521854ef925046df6e6c47285f28c2cea24cbf8ae3e34aa23253b7); a forged signature reverts `BadSignature` on the real precompile ([`live-negative.json`](scripts/findings/out/live-negative.json)) |
+| Originality (15%) | Canary copies [`paper.ts`](packages/core/src/paper.ts) and the leak tracer [`detect.ts`](packages/core/src/detect.ts); revocable centre teams [`groups.ts`](packages/core/src/groups.ts) | Centre B's copy recorded [`0x4a1fd2b1…`](https://explore.qore.network/tx/0x4a1fd2b1c7c8c8dc87d8137846b918a6d82d0e117e65d258de3922769137fa67), traced from a leak in beat 6 |
+| Clarity, UX & docs (15%) | Plain-English UI with tap-to-define terms ([`glossary.ts`](apps/web/src/lib/glossary.ts)), [`JUDGE_GUIDE.md`](docs/JUDGE_GUIDE.md), [`THREAT_MODEL.md`](docs/THREAT_MODEL.md), "What happened on-chain" under each beat | Every beat links its transactions; the audit page lists every event |
+
 ## Live deployment (qorechain-diana testnet)
 
 - **Web app:** https://paper-trail-web-nu.vercel.app (judge mode: "Start the 3-minute demo").
@@ -22,6 +41,37 @@ category.
 | Board | `qor1z4hxgg20j88q9x2exfgp8u3zduy45yum60fja3` | `0x156e64214f91CE029959325013f2226f095A139B` |
 | Examiner 1 | `qor1fu27dps85sltca52uvwx42gu63wp39jvtn36ny` | `0x4f15E68607A43Ebc768AE31c6aA91Cd45C18964C` |
 | Examiner 2 | `qor1xjk8t2zzvrh07yptxfju8w3zgw954vp3ezm47c` | `0x34ac75a84260eefF102B3265C3bA22438b4ab031` |
+
+## Verify it yourself on chain
+
+Each feature, the contract function or event behind it, and one transaction from a recorded run. Runs:
+[`demo-e2e-deployed.json`](scripts/out/demo-e2e-deployed.json) (judge mode against the deployed API,
+22 Nov), [`full-e2e.json`](scripts/out/full-e2e.json) (every role as its own client, 22 Nov),
+[`juror-e2e.json`](scripts/out/juror-e2e.json) (Examiner 2 with a browser-made key, 29 Nov),
+[`registrations.json`](scripts/out/registrations.json), [`deployment.json`](scripts/out/deployment.json).
+Transactions to PaperTrail come from the relayer; the ML-DSA-87 signature inside each call is the role
+holder's.
+
+| Feature | Contract function → event | Transaction |
+|---|---|---|
+| Contract with on-chain PQC checks | deploy of `PaperTrail` | [`0x5bdf9eff…`](https://explore.qore.network/tx/0x5bdf9effc8834e32ed41881fb2eb58f78a49cb247bb82dc86e7938ec3fa72a15) |
+| ML-DSA-87 key registered (PQC registry) | native `MsgRegisterPQCKeyV2` (board) | [`26016DB2C7…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/26016DB2C72B11F37014DB1E586D0FB09DD42F695478A4A402CB7EBF8B9A8E64) (native lane; [explorer](https://explore.qore.network/tx/26016DB2C72B11F37014DB1E586D0FB09DD42F695478A4A402CB7EBF8B9A8E64)) |
+| ML-KEM-1024 key registered (KEM registry) | native `MsgRegisterKEMKey` (board) | [`630907BD77…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/630907BD77213B9BF1D667325132E7982D18FBD3B3D1B707192C82D7D0D2401C) (native lane; [explorer](https://explore.qore.network/tx/630907BD77213B9BF1D667325132E7982D18FBD3B3D1B707192C82D7D0D2401C)) |
+| Exam created, board-signed | `createExam` → `ExamCreated` | [`0xce4dbdcd…`](https://explore.qore.network/tx/0xce4dbdcdb85f967ded01d8ba12dbc65219fd42253c3ac4ef10ad42fe92864264) |
+| A centre's canary copy committed | `setCentre` → `CentreSet` | [`0x6816430d…`](https://explore.qore.network/tx/0x6816430d2912d85471c5131a43380a4e51a6da6929034c0853a6fcfa3c41a77f) |
+| Invigilator team set up (QoreSeal epoch group) | `rotateEpoch` → `EpochChanged` (epoch 1) | [`0x5a190c5b…`](https://explore.qore.network/tx/0x5a190c5b85bec517a25e6def980bf1c68c318cb6fe60f3b2e1cc110cd6203a67) |
+| Early release refused | `release` → reverts `TooEarly` (simulated, not sent) | demo-e2e beat 2 (no tx by design) |
+| First examiner's share | `release` → `ShareReleased` | [`0xf59f26ed…`](https://explore.qore.network/tx/0xf59f26edb3db73df54ae8c149bb3c4d23179ab57fbb12ddc49e7247d7ea9f71f) |
+| Second examiner → paper released | `release` → `ShareReleased`, `Released` | [`0x4a971597…`](https://explore.qore.network/tx/0x4a9715978909c8b29ff121a403e4442565d00d78a612d1160d4c2274a91cbbb8) |
+| Invigilator removed | `rotateEpoch` → `EpochChanged` (epoch 2) | [`0x555be05e…`](https://explore.qore.network/tx/0x555be05e72521854ef925046df6e6c47285f28c2cea24cbf8ae3e34aa23253b7) |
+| Answer script sealed to the markers | `submitScript` → `ScriptSubmitted` | [`0x563583b0…`](https://explore.qore.network/tx/0x563583b0633ead14b6ddc5158a3cd707a9872ae0bf74c5c874fab91786ab7700) |
+| Marks published (Merkle root) | `publishMarks` → `MarksPublished` | [`0x34e498ec…`](https://explore.qore.network/tx/0x34e498ecd4c126fe4d5413f6a9f9bb0d5c2d02c52b554e4598f380ec139820a1) |
+| Role key bound to a QoreX address | `bindIdentity` → `IdentityBound` | [`0x79668c9b…`](https://explore.qore.network/tx/0x79668c9b2aa7573dab5e1b09d5db1fbee5ca6f1e1dfae4962c528af7a75b4094) |
+| A release signed in a browser-made key, relayed unchanged | `release` → `ShareReleased`, `Released` | [`0x3b12def7…`](https://explore.qore.network/tx/0x3b12def7ee38c2784272132ad61f6039980f42410ae3ae95a7f74949c10491e5) |
+| Relayer's EVM authorisation window | native `MsgOpenEVMWindow` | [`38113D93AC…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/38113D93AC2FBB166298F1C6FA648998A06386F762FC279C06ECBCFB28F6699E) (native lane; [explorer](https://explore.qore.network/tx/38113D93AC2FBB166298F1C6FA648998A06386F762FC279C06ECBCFB28F6699E)) |
+
+Every exam's events, live: `https://paper-trail-web-nu.vercel.app/exams/<examId>/audit` (for the demo run
+above: [`0xb47aeb3e…`](https://paper-trail-web-nu.vercel.app/exams/0xb47aeb3e3c04622b4a35e7cd979b8541be4392b2eff1483f34c98bc46118dcba/audit)).
 
 ## Layout
 
@@ -61,6 +111,7 @@ its `CORS_ORIGIN`.
 |---|---|
 | `/` | Landing page; "Start the 3-minute demo" calls `POST /demo/start` |
 | `/demo/:demoId` | Judge mode: the 7 beats, driven by `/demo/*`, restored from the server's step log on reload |
+| `/demo/juror` | Juror key mode (behind `VITE_JUROR_KEY_MODE`; off in production): play Examiner 2 with a key made in your browser |
 | `/try` | Try the encryption, in your browser (`@paper-trail/core` in a Web Worker): seal a message to any registered `qor1` address, make and register your own key, and open messages sealed to it |
 | `/exams/:examId/audit` | Live audit trail of on-chain events, with the commitments to check against |
 | `/exams/:examId` | Exam status, centres, epochs and release counts |
@@ -152,10 +203,18 @@ external review; testnet only. See the trust model below.
   render any centre's copy and leak it, framing that centre. A leaked copy that names a centre therefore
   points at that centre *or* the committee. The master copy has its own fingerprint.
 - **The API also relays key registration for browsers** (`/chain/*`), because QoreChain's native endpoints block browsers. It forwards only allowlisted reads and transactions the browser has already signed; it can't change them or register anything on its own.
+- **Leak tracing is a committee job.** It needs every copy's fingerprint, which only the committee bundle
+  holds; in judge mode the server opens that bundle with the DEMO board key, for the simulated leak and for
+  the excerpt a juror edits (`POST /demo/:id/trace`).
+- **Juror key mode** (behind `JUROR_KEY_MODE`, off unless switched on): Examiner 2's key is made in the
+  juror's browser and never reaches the server; the server checks its recipient card against the keys
+  registered on chain before sealing share 2 to it, and only relays its signed release. A small, capped QOR
+  drip from the relayer pays for the key's registration.
 - **Liveness depends on the relayer;** if it is down, nothing is lost. A release relayed by someone else
   lands on chain, but `/released` can only serve blobs that reached the API.
 - **Metadata is public on chain** (who, when, sizes); only payloads are confidential. QoreSeal is 0.1.0,
   pending external review.
+- The full list of attacks, defences, limits and the tests behind them: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
 
 ## Licence
 
